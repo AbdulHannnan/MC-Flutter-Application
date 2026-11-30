@@ -4,6 +4,11 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<!-- Field Job Portal (TEMPORARY — see FIELD_PORTAL_REMOVAL.md): technicians pick
+	     before/after photos AND videos from the gallery (image_picker). iOS requires
+	     a photo-library usage string for the picker. -->
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Microcare needs access to your photo library so technicians can attach before and after photos and videos to a field job.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>

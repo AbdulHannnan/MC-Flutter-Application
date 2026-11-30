@@ -1,4 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Field Job Portal (TEMPORARY — see FIELD_PORTAL_REMOVAL.md): technicians pick
+         videos from the gallery (image_picker). Android 13+ (API 33+) gates visual
+         media behind the granular READ_MEDIA_VIDEO permission. Images go through the
+         system photo picker (no permission needed), so only video is declared. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <application
         android:label="microcare"
         android:name="${applicationName}"

@@ -29,3 +29,17 @@ String uniqueId({String? prefix, String separator = '_'}) {
   final tail = '$stamp$separator${randomSuffix()}';
   return prefix == null ? tail : '$prefix$separator$tail';
 }
+
+/// A random RFC-4122 version-4 UUID (e.g. `3f1a…`), web-safe. Built from 16 random
+/// bytes via `nextInt(256)` — never the `1 << 32` trap — with the version/variant
+/// bits set. Used where a backend demands a real UUID (the Field Job Portal draft
+/// id the `field-jobs` function keys video object paths on).
+String uuidV4() {
+  final bytes = List<int>.generate(16, (_) => _rng.nextInt(256));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40; // version 4
+  bytes[8] = (bytes[8] & 0x3f) | 0x80; // variant 10xx
+  final hex = [for (final b in bytes) b.toRadixString(16).padLeft(2, '0')];
+  final h = hex.join();
+  return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}'
+      '-${h.substring(16, 20)}-${h.substring(20)}';
+}

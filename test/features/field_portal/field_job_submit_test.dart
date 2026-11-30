@@ -54,34 +54,52 @@ class _EmptyTechApi implements TechnicianApi {
 /// Records the submitted args and echoes the generated number the server would
 /// compute from them (so asserting the confirmation proves the right values flowed).
 class _FakeFieldJobApi implements FieldJobApi {
+  String? id;
   FieldMonth? month;
   FieldTeam? team;
   int? sequence;
   String? technicianName;
   int beforeCount = 0;
   int afterCount = 0;
+  int beforeVideoCount = 0;
+  int afterVideoCount = 0;
 
   @override
   Future<SubmittedFieldJob> submit({
+    required String id,
     required FieldMonth month,
     required FieldTeam team,
     required int sequence,
     required String technicianName,
     required List<PhotoUpload> before,
     required List<PhotoUpload> after,
+    List<VideoMeta> beforeVideos = const [],
+    List<VideoMeta> afterVideos = const [],
   }) async {
+    this.id = id;
     this.month = month;
     this.team = team;
     this.sequence = sequence;
     this.technicianName = technicianName;
     beforeCount = before.length;
     afterCount = after.length;
+    beforeVideoCount = beforeVideos.length;
+    afterVideoCount = afterVideos.length;
     return SubmittedFieldJob(
-      id: 'uuid-1',
+      id: id,
       generatedNumber: buildGeneratedJobNumber(
           month: month, team: team, sequence: sequence),
     );
   }
+
+  @override
+  Future<VideoMeta> uploadVideo({
+    required String jobId,
+    required String phase,
+    required FieldVideo video,
+    void Function(int sent, int total)? onProgress,
+  }) async =>
+      throw UnimplementedError();
 }
 
 Widget _app(FieldJobApi fieldApi) => ProviderScope(
