@@ -1,10 +1,9 @@
-Add the supplied Microcare image assets here:
+Brand image assets used by the Flutter app:
 
-- `microcare-logo.png` — horizontal wordmark used in the app and splash branding.
-- `microcare-mark.png` — square mark used for the launcher icon and splash.
+- `microcare-logo.png` — the supplied horizontal wordmark, converted from its WebP source.
+- `microcare-mark.png` — square crop of the house-and-wrench mark on the brand navy, used for launcher icons and splash screens.
 
-The app currently shows a text fallback until the wordmark is added. Run the icon
-and splash generators after both image files are in place:
+Regenerate platform images after changing either asset:
 
 ```sh
 flutter pub get

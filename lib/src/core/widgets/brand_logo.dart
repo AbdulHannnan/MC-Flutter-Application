@@ -10,22 +10,31 @@ class BrandWordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Image.asset(
-      'assets/brand/microcare-logo.png',
-      height: height,
-      fit: BoxFit.contain,
-      alignment: Alignment.centerLeft,
-      errorBuilder: (context, error, stackTrace) => SizedBox(
+    return Container(
+      height: height + 8,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.darkNavy,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Image.asset(
+        'assets/brand/microcare-logo.png',
         height: height,
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: Text(
-            'Microcare',
-            style: TextStyle(
-              color: AppColors.navy,
-              fontSize: height * .62,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -.4,
+        fit: BoxFit.contain,
+        alignment: Alignment.centerLeft,
+        errorBuilder: (context, error, stackTrace) => SizedBox(
+          height: height,
+          width: height * 3.15,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Microcare',
+              style: TextStyle(
+                color: AppColors.white,
+                fontSize: height * .62,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -.4,
+              ),
             ),
           ),
         ),

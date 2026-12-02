@@ -231,7 +231,20 @@ class _WelcomeState extends ConsumerState<_Welcome>
                   shape: BoxShape.circle,
                   color: AppColors.white.withValues(alpha: 0.16),
                 ),
-                child: const Icon(Icons.ac_unit, size: 52, color: AppColors.white),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Image.asset(
+                    'assets/brand/microcare-mark.png',
+                    width: 88,
+                    height: 88,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => const Icon(
+                      Icons.ac_unit,
+                      size: 52,
+                      color: AppColors.white,
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
