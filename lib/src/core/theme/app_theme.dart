@@ -23,8 +23,12 @@ abstract final class AppTheme {
     ).copyWith(
       primary: AppColors.primary,
       onPrimary: AppColors.primaryText,
+      secondary: AppColors.greenDark,
+      onSecondary: AppColors.primaryText,
+      tertiary: AppColors.navy,
       surface: AppColors.surface,
       onSurface: AppColors.text,
+      onSurfaceVariant: AppColors.muted,
       error: AppColors.danger,
       onError: AppColors.primaryText,
       outline: AppColors.border,
@@ -34,10 +38,10 @@ abstract final class AppTheme {
     // so default Text and Material widgets are on-brand.
     const textColor = TextStyle(color: AppColors.text);
     final textTheme = TextTheme(
-      displayMedium: AppTextStyles.h1.merge(textColor),
-      headlineMedium: AppTextStyles.h2.merge(textColor),
-      titleLarge: AppTextStyles.h3.merge(textColor),
-      titleMedium: AppTextStyles.subheading.merge(textColor),
+      displayMedium: AppTextStyles.h1.copyWith(color: AppColors.navy),
+      headlineMedium: AppTextStyles.h2.copyWith(color: AppColors.navy),
+      titleLarge: AppTextStyles.h3.copyWith(color: AppColors.navy),
+      titleMedium: AppTextStyles.subheading.copyWith(color: AppColors.navy),
       bodyLarge: AppTextStyles.body.merge(textColor),
       bodyMedium: AppTextStyles.body.merge(textColor),
       bodySmall: AppTextStyles.caption.merge(textColor),
@@ -53,7 +57,7 @@ abstract final class AppTheme {
       iconTheme: const IconThemeData(color: AppColors.text),
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.text,
+        foregroundColor: AppColors.navy,
         surfaceTintColor: AppColors.transparent,
         elevation: 0,
         centerTitle: false,

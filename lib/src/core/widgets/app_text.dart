@@ -57,7 +57,17 @@ class AppText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final resolved = variant.style.copyWith(color: color.color).merge(style);
+    final isHeading = switch (variant) {
+      AppTextVariant.h1 ||
+      AppTextVariant.h2 ||
+      AppTextVariant.h3 ||
+      AppTextVariant.subheading => true,
+      _ => false,
+    };
+    final baseColor = color == AppTextColor.normal && isHeading
+        ? AppColors.navy
+        : color.color;
+    final resolved = variant.style.copyWith(color: baseColor).merge(style);
     return Text(
       data,
       style: resolved,

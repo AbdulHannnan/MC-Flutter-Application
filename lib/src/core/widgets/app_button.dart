@@ -66,7 +66,7 @@ const Map<AppButtonVariant, _VariantColors> _variantColors = {
     background: AppColors.danger,
     // RN uses active:opacity-90 on the red fill; ~90% alpha over the white
     // surface reads the same.
-    pressed: Color(0xE5DC2626),
+    pressed: AppColors.dangerPressed,
     border: AppColors.danger,
     label: AppColors.primaryText,
   ),

@@ -46,14 +46,14 @@ class SplashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Light status-bar icons over the dark-blue field.
+    // Light status-bar icons over the dark navy field.
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
         statusBarColor: AppColors.transparent,
-        systemNavigationBarColor: AppPalette.blue700,
+        systemNavigationBarColor: AppColors.darkNavy,
       ),
       child: const Scaffold(
-        backgroundColor: AppPalette.blue600,
+        backgroundColor: AppColors.darkNavy,
         body: _Welcome(),
       ),
     );
@@ -118,7 +118,7 @@ class _WelcomeState extends ConsumerState<_Welcome>
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [AppPalette.blue500, AppPalette.blue700],
+          colors: [AppColors.navy, AppColors.darkNavy],
         ),
       ),
       child: SafeArea(
@@ -136,7 +136,7 @@ class _WelcomeState extends ConsumerState<_Welcome>
                     const Text(
                       'WELCOME TO',
                       style: TextStyle(
-                        color: Colors.white70,
+                        color: AppColors.white70,
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 4,
@@ -149,7 +149,7 @@ class _WelcomeState extends ConsumerState<_Welcome>
                     const Text(
                       'Microcare',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: AppColors.white,
                         fontSize: 40,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.5,
@@ -162,7 +162,7 @@ class _WelcomeState extends ConsumerState<_Welcome>
                     child: const Text(
                       'AC servicing, booked in minutes',
                       style: TextStyle(
-                        color: Colors.white60,
+                        color: AppColors.white60,
                         fontSize: 15,
                         fontWeight: FontWeight.w400,
                       ),
@@ -184,7 +184,7 @@ class _WelcomeState extends ConsumerState<_Welcome>
                     height: 22,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation(Colors.white70),
+                      valueColor: AlwaysStoppedAnimation(AppColors.white70),
                     ),
                   ),
                 ),
@@ -214,10 +214,10 @@ class _WelcomeState extends ConsumerState<_Welcome>
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.12),
+                color: AppColors.white.withValues(alpha: 0.12),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.white.withValues(alpha: 0.10 + 0.14 * pulse),
+                    color: AppColors.white.withValues(alpha: 0.10 + 0.14 * pulse),
                     blurRadius: 24 + 16 * pulse,
                     spreadRadius: 2 + 6 * pulse,
                   ),
@@ -229,9 +229,9 @@ class _WelcomeState extends ConsumerState<_Welcome>
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.16),
+                  color: AppColors.white.withValues(alpha: 0.16),
                 ),
-                child: const Icon(Icons.ac_unit, size: 52, color: Colors.white),
+                child: const Icon(Icons.ac_unit, size: 52, color: AppColors.white),
               ),
             ),
           ),

@@ -7,6 +7,7 @@
 //   import 'package:microcare/src/core/widgets/widgets.dart';
 
 export 'app_button.dart';
+export 'brand_logo.dart';
 export 'app_card.dart';
 export 'app_text.dart';
 export 'app_text_field.dart';

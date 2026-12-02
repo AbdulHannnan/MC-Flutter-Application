@@ -31,7 +31,14 @@ class TechnicianHomeScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const AppText('My jobs', variant: AppTextVariant.subheading),
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            BrandWordmark(height: 28),
+            SizedBox(width: AppSpacing.sm),
+            AppText('My jobs', variant: AppTextVariant.caption),
+          ],
+        ),
         actions: [
           // TEMPORARY — Field Job Portal entry (see FIELD_PORTAL_REMOVAL.md).
           // Remove this IconButton at teardown.

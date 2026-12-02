@@ -653,12 +653,12 @@ class _VideoThumb extends StatelessWidget {
               child: Center(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: Color(0x80000000),
+                    color: AppColors.black50,
                     shape: BoxShape.circle,
                   ),
                   child: Padding(
                     padding: EdgeInsets.all(4),
-                    child: Icon(Icons.play_arrow, color: Colors.white, size: 22),
+                    child: Icon(Icons.play_arrow, color: AppColors.white, size: 22),
                   ),
                 ),
               ),
@@ -670,7 +670,7 @@ class _VideoThumb extends StatelessWidget {
           Positioned.fill(
             child: DecoratedBox(
               decoration: const BoxDecoration(
-                color: Color(0x99000000),
+                color: AppColors.black60,
                 borderRadius: AppRadii.mdAll,
               ),
               child: Center(
@@ -680,7 +680,7 @@ class _VideoThumb extends StatelessWidget {
                   child: CircularProgressIndicator(
                     value: video.progress == 0 ? null : video.progress,
                     strokeWidth: 3,
-                    color: Colors.white,
+                    color: AppColors.white,
                   ),
                 ),
               ),
@@ -694,17 +694,17 @@ class _VideoThumb extends StatelessWidget {
               onTap: onRetry,
               child: const DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Color(0xB3000000),
+                  color: AppColors.black70,
                   borderRadius: AppRadii.mdAll,
                 ),
                 child: Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.refresh, color: Colors.white, size: 20),
+                      Icon(Icons.refresh, color: AppColors.white, size: 20),
                       SizedBox(height: 2),
                       Text('Retry',
-                          style: TextStyle(color: Colors.white, fontSize: 11)),
+                          style: TextStyle(color: AppColors.white, fontSize: 11)),
                     ],
                   ),
                 ),
@@ -732,11 +732,11 @@ class _RemoveBadge extends StatelessWidget {
         onTap: onRemove,
         child: Container(
           decoration: const BoxDecoration(
-            color: Color(0xCC000000),
+            color: AppColors.black80,
             shape: BoxShape.circle,
           ),
           padding: const EdgeInsets.all(2),
-          child: const Icon(Icons.close, size: 16, color: Colors.white),
+          child: const Icon(Icons.close, size: 16, color: AppColors.white),
         ),
       ),
     );

@@ -45,6 +45,8 @@ class HomeScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const BrandWordmark(height: 34),
+                  const SizedBox(height: AppSpacing.sm),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
@@ -208,7 +210,7 @@ class _SearchPill extends StatelessWidget {
           borderRadius: AppRadii.pillAll,
           boxShadow: [
             BoxShadow(
-                color: Color(0x14000000), blurRadius: 6, offset: Offset(0, 2)),
+                color: AppColors.shadowLight, blurRadius: 6, offset: Offset(0, 2)),
           ],
         ),
         child: const Row(

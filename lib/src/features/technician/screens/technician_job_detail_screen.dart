@@ -104,7 +104,14 @@ class _TechnicianJobDetailScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: const AppText('Job detail', variant: AppTextVariant.subheading),
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            BrandWordmark(height: 28),
+            SizedBox(width: AppSpacing.sm),
+            AppText('Job detail', variant: AppTextVariant.caption),
+          ],
+        ),
       ),
       body: SafeArea(
         // Footer pinned via Expanded(list) + trailing bar (not a

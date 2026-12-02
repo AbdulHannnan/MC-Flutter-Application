@@ -78,6 +78,8 @@ class _TechnicianLoginScreenState
   Widget build(BuildContext context) {
     return AuthShell(
       children: [
+        const BrandWordmark(height: 48),
+        const SizedBox(height: AppSpacing.lg),
         const AppText('Technician sign in', variant: AppTextVariant.h2),
         const SizedBox(height: AppSpacing.xs),
         const AppText('Log in with the credentials provided to you.',

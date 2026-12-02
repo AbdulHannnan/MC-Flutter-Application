@@ -46,7 +46,7 @@ class AppCard extends StatelessWidget {
         boxShadow: elevated
             ? const [
                 BoxShadow(
-                  color: Color(0x1A000000), // black @ ~10%
+                  color: AppColors.shadow, // black @ ~10%
                   blurRadius: 8,
                   offset: Offset(0, 2),
                 ),

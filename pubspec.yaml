@@ -68,6 +68,25 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
   http: ^1.6.0
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.8
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/brand/microcare-mark.png
+  adaptive_icon_background: '#101C32'
+  adaptive_icon_foreground: assets/brand/microcare-mark.png
+
+flutter_native_splash:
+  color: '#101C32'
+  image: assets/brand/microcare-mark.png
+  branding: assets/brand/microcare-logo.png
+  branding_mode: bottom
+  android_12:
+    color: '#101C32'
+    image: assets/brand/microcare-mark.png
+    icon_background_color: '#101C32'
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -79,6 +98,9 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  assets:
+    - assets/brand/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

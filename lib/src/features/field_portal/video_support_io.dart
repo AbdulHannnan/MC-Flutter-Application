@@ -14,6 +14,8 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
 
+import '../../core/theme/colors.dart';
+
 /// Generate a JPEG thumbnail for the video at [path], or null if it can't be made
 /// (the caller then shows a generic video placeholder and still uploads the video).
 Future<Uint8List?> generateVideoThumbnail(String path) async {
@@ -75,7 +77,7 @@ Future<void> playVideoDialog(BuildContext context, String path) async {
   await showDialog<void>(
     context: context,
     builder: (_) => Dialog(
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.black,
       insetPadding: const EdgeInsets.all(12),
       child: AspectRatio(
         aspectRatio: aspect == 0 ? 16 / 9 : aspect,
