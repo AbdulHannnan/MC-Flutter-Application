@@ -82,10 +82,12 @@ flutter_launcher_icons:
 flutter_native_splash:
   web: false
   color: '#101C32'
-  image: assets/brand/microcare-mark.png
-  branding: assets/brand/microcare-logo.png
-  branding_mode: bottom
+  # The full horizontal MICROCARE logo (white/green artwork) on the brand navy —
+  # matches the in-app Flutter welcome splash.
+  image: assets/brand/microcare-logo-horizontal.png
   android_12:
+    # Android 12+ masks the splash image to a circle, so use the square house mark
+    # here rather than the wide wordmark.
     color: '#101C32'
     image: assets/brand/microcare-mark.png
     icon_background_color: '#101C32'

@@ -107,7 +107,7 @@ class _TechnicianJobDetailScreenState
         title: const Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            BrandWordmark(height: 28),
+            BrandMark(height: 28),
             SizedBox(width: AppSpacing.sm),
             AppText('Job detail', variant: AppTextVariant.caption),
           ],

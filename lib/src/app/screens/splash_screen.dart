@@ -1,8 +1,9 @@
 // lib/src/app/screens/splash_screen.dart — the cold-start WELCOME splash.
 //
-// A branded, animated welcome screen on a deep-blue field: a frosted snowflake
-// badge, "Welcome to Microcare", and a tagline, all easing in, then a subtle
-// loader. It is the first thing a user sees on app open.
+// A branded, animated welcome screen on a deep-blue field: the horizontal
+// MICROCARE logo (designed for a dark field), a "WELCOME TO" eyebrow, and a
+// tagline, all easing in, then a subtle loader. It is the first thing a user sees
+// on app open.
 //
 // HOW IT STAYS ON SCREEN: the router shows the splash on cold start while the
 // saved session restores — but that read is near-instant, so on its own the
@@ -107,10 +108,9 @@ class _WelcomeState extends ConsumerState<_Welcome>
 
   @override
   Widget build(BuildContext context) {
-    final badge = _stage(0.0, 0.5, curve: Curves.easeOutBack);
-    final welcomeTo = _stage(0.3, 0.62);
-    final brand = _stage(0.42, 0.78);
-    final tagline = _stage(0.6, 0.9);
+    final badge = _stage(0.0, 0.55, curve: Curves.easeOutBack);
+    final welcomeTo = _stage(0.42, 0.72);
+    final tagline = _stage(0.62, 0.92);
     final loader = _stage(0.82, 1.0);
 
     return DecoratedBox(
@@ -130,7 +130,7 @@ class _WelcomeState extends ConsumerState<_Welcome>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _badge(badge),
-                  const SizedBox(height: AppSpacing.xl),
+                  const SizedBox(height: AppSpacing.xxl),
                   _fadeSlide(
                     welcomeTo,
                     const Text(
@@ -140,19 +140,6 @@ class _WelcomeState extends ConsumerState<_Welcome>
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 4,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  _fadeSlide(
-                    brand,
-                    const Text(
-                      'Microcare',
-                      style: TextStyle(
-                        color: AppColors.white,
-                        fontSize: 40,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.5,
                       ),
                     ),
                   ),
@@ -196,9 +183,11 @@ class _WelcomeState extends ConsumerState<_Welcome>
     );
   }
 
-  /// The frosted snowflake badge: a soft pulsing halo (ambient) behind a
-  /// translucent white circle that scales + fades in (entrance).
+  /// The brand logo: the full horizontal MICROCARE wordmark, designed for a dark
+  /// field, scaling + fading in (entrance) with a soft ambient glow behind it so
+  /// the navy splash feels alive.
   Widget _badge(Animation<double> entrance) {
+    final maxWidth = MediaQuery.sizeOf(context).width * 0.78;
     return AnimatedBuilder(
       animation: Listenable.merge([entrance, _ambient]),
       builder: (context, _) {
@@ -207,41 +196,39 @@ class _WelcomeState extends ConsumerState<_Welcome>
         return Opacity(
           opacity: t,
           child: Transform.scale(
-            scale: 0.7 + 0.3 * t,
+            scale: 0.82 + 0.18 * t,
             child: Container(
-              width: 128,
-              height: 128,
-              alignment: Alignment.center,
+              constraints: BoxConstraints(maxWidth: maxWidth, maxHeight: 140),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.white.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.white.withValues(alpha: 0.10 + 0.14 * pulse),
-                    blurRadius: 24 + 16 * pulse,
-                    spreadRadius: 2 + 6 * pulse,
+                    color: AppColors.navy.withValues(alpha: 0.35 + 0.25 * pulse),
+                    blurRadius: 40 + 24 * pulse,
+                    spreadRadius: 2 + 8 * pulse,
                   ),
                 ],
               ),
-              child: Container(
-                width: 92,
-                height: 92,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.white.withValues(alpha: 0.16),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: Image.asset(
-                    'assets/brand/microcare-mark.png',
-                    width: 88,
-                    height: 88,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => const Icon(
-                      Icons.ac_unit,
-                      size: 52,
-                      color: AppColors.white,
+              child: Image.asset(
+                'assets/brand/microcare-logo-horizontal.png',
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) => const Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: 'MICRO',
+                        style: TextStyle(color: AppColors.white),
+                      ),
+                      TextSpan(
+                        text: 'CARE',
+                        style: TextStyle(color: AppColors.green),
+                      ),
+                    ],
+                    style: TextStyle(
+                      fontSize: 40,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.5,
                     ),
                   ),
                 ),
