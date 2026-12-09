@@ -72,7 +72,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     return AuthShell(
       children: [
-        const BrandLogo(height: 48),
+        const BrandLogo(height: 64),
         const SizedBox(height: AppSpacing.lg),
         const AppText('Welcome back', variant: AppTextVariant.h2),
         const SizedBox(height: AppSpacing.xs),

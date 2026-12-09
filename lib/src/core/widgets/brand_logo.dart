@@ -60,9 +60,10 @@ class BrandLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      alignment: Alignment.center,
       padding: EdgeInsets.symmetric(
         horizontal: height * 0.5,
-        vertical: height * 0.42,
+        vertical: height * 0.7,
       ),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
