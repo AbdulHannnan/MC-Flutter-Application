@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../theme/colors.dart';
-import '../theme/radii.dart';
 
 /// The compact square Microcare **mark** (the house-and-wrench badge on the brand
 /// navy). Used in app headers/app-bars where a small, recognisable brand chip is
@@ -47,56 +46,43 @@ class BrandMark extends StatelessWidget {
 }
 
 /// The full horizontal Microcare **logo** (house mark + "MICROCARE" wordmark +
-/// company line). The wordmark's "MICRO" and the strap-line are white, so the logo
-/// is designed for a DARK field — this widget frames it on a navy rounded card so
-/// it reads on light screens (e.g. the auth forms). On already-dark screens (the
-/// splash) the raw asset is used directly instead.
+/// company line) — the same artwork shown on the welcome/native splash, rendered
+/// bare with no background or framing so it drops onto a screen as just the logo.
+/// This is the LIGHT-background variant: the "MICRO" wordmark and the strap-line
+/// (white on the splash) are recoloured to the brand blue so the full logo reads on
+/// a light screen (e.g. the auth forms). The dark/splash screens use the
+/// white-text asset (`microcare-logo-horizontal.png`) directly instead.
 class BrandLogo extends StatelessWidget {
   const BrandLogo({super.key, this.height = 48});
 
-  /// The height of the logo artwork itself (the card adds padding around it).
+  /// The height of the logo artwork.
   final double height;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      alignment: Alignment.center,
-      padding: EdgeInsets.symmetric(
-        horizontal: height * 0.5,
-        vertical: height * 0.7,
-      ),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.navy, AppColors.darkNavy],
-        ),
-        borderRadius: BorderRadius.circular(AppRadii.lg),
-      ),
-      child: Image.asset(
-        'assets/brand/microcare-logo-horizontal.png',
+    return Image.asset(
+      'assets/brand/microcare-logo-horizontal-light.png',
+      height: height,
+      fit: BoxFit.contain,
+      errorBuilder: (context, error, stackTrace) => SizedBox(
         height: height,
-        fit: BoxFit.contain,
-        errorBuilder: (context, error, stackTrace) => SizedBox(
-          height: height,
-          child: Center(
-            child: Text.rich(
-              TextSpan(
-                children: const [
-                  TextSpan(
-                    text: 'MICRO',
-                    style: TextStyle(color: AppColors.white),
-                  ),
-                  TextSpan(
-                    text: 'CARE',
-                    style: TextStyle(color: AppColors.green),
-                  ),
-                ],
-                style: TextStyle(
-                  fontSize: height * .6,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: .5,
+        child: Center(
+          child: Text.rich(
+            TextSpan(
+              children: const [
+                TextSpan(
+                  text: 'MICRO',
+                  style: TextStyle(color: AppColors.navy),
                 ),
+                TextSpan(
+                  text: 'CARE',
+                  style: TextStyle(color: AppColors.green),
+                ),
+              ],
+              style: TextStyle(
+                fontSize: height * .6,
+                fontWeight: FontWeight.w800,
+                letterSpacing: .5,
               ),
             ),
           ),
