@@ -1,11 +1,19 @@
-// The technician jobs portal through the real app: a signed-in technician sees
-// their queue on the staff home, and tapping a job opens its detail. The jobs API
+// The technician booking-job detail through the real app: a signed-in technician
+// opens a job's detail (by route) and drives its lifecycle actions. The jobs API
 // + token store are faked (no network / keystore), the welcome gate is open.
+//
+// The CRM team schedule is now the single main list (see
+// technician_schedule_*_test); this file covers the booking detail + its
+// acknowledge / start / mark-done + photo actions, which remain reachable at
+// /technician/jobs/:id.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:microcare/main.dart';
+import 'package:microcare/src/app/app_router.dart';
+import 'package:microcare/src/app/app_routes.dart';
 import 'package:microcare/src/features/technician/data/team_schedule_job.dart';
 import 'package:microcare/src/features/technician/data/technician_api.dart';
 import 'package:microcare/src/features/technician/data/technician_job.dart';
@@ -21,16 +29,6 @@ const _sami = Technician(
   name: 'Sami Tech',
   username: 'sami',
   phone: null,
-);
-
-const _listJob = TechnicianJob(
-  id: 'bk_1',
-  reference: 'MC-0001AH',
-  jobStatus: JobStatus.assigned,
-  scheduledDate: '2026-09-01T10:00:00.000',
-  scheduledTime: '10:00',
-  address: 'Marina Gate 1',
-  service: JobServiceRef(id: 'svc_1', name: 'Split AC Deep Cleaning'),
 );
 
 const _detailJob = TechnicianJob(
@@ -58,12 +56,14 @@ class _FakeTechApi implements TechnicianApi {
   @override
   Future<Technician> me() async => _sami;
   @override
-  Future<List<TechnicianJob>> jobs({String? status}) async => [_listJob];
+  Future<List<TechnicianJob>> jobs({String? status}) async => const [_detailJob];
   @override
   Future<List<TeamScheduleJob>> getTeamSchedule({
     required DateTime from,
     required DateTime to,
   }) async => const [];
+  @override
+  Future<void> completeScheduledJob(String taskId) async {}
   @override
   Future<TechnicianJob> job(String id) async => _detailJob;
   @override
@@ -79,40 +79,38 @@ class _FakeTechApi implements TechnicianApi {
       const [];
 }
 
-Widget _app() => ProviderScope(
+Widget _app(TechnicianApi api) => ProviderScope(
       overrides: [
         skipWelcomeSplash,
         technicianTokenStoreProvider.overrideWithValue(
           InMemoryTechnicianTokenStore(token: 'jwt', technician: _sami),
         ),
-        technicianApiProvider.overrideWithValue(_FakeTechApi()),
+        technicianApiProvider.overrideWithValue(api),
       ],
       child: const MicrocareApp(),
     );
 
+GoRouter _routerOf(WidgetTester tester) =>
+    ProviderScope.containerOf(tester.element(find.byType(MicrocareApp)))
+        .read(routerProvider);
+
+/// Boot the app as a signed-in technician and open the booking job detail.
+Future<void> _openDetail(WidgetTester tester, TechnicianApi api) async {
+  SharedPreferences.setMockInitialValues({});
+  await tester.pumpWidget(_app(api));
+  await tester.pumpAndSettle();
+  _routerOf(tester).go(AppRoutes.technicianJobOf('bk_1'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  testWidgets('staff home lists assigned jobs; tapping opens detail',
-      (tester) async {
-    SharedPreferences.setMockInitialValues({});
+  testWidgets('a booking job detail shows its full content', (tester) async {
+    await _openDetail(tester, _FakeTechApi());
 
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-
-    // The schedule is the landing view; open the owned booking queue from it.
-    await tester.tap(find.byTooltip('My jobs'));
-    await tester.pumpAndSettle();
-
-    // The queue shows the job card.
-    expect(find.text('1 job assigned to you.'), findsOneWidget);
+    expect(find.text('Job detail'), findsOneWidget); // app bar
     expect(find.text('Split AC Deep Cleaning'), findsOneWidget);
     expect(find.text('Ref MC-0001AH'), findsOneWidget);
     expect(find.text('Assigned'), findsWidgets); // status pill
-
-    // Tap the card → the job detail screen.
-    await tester.tap(find.text('Split AC Deep Cleaning'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Job detail'), findsOneWidget); // app bar
     expect(find.text('Jane Doe'), findsOneWidget); // customer section
     expect(find.text('1 unit'), findsOneWidget); // option
     expect(find.text('Total'), findsOneWidget);
@@ -123,30 +121,9 @@ void main() {
 
   testWidgets('acknowledge → start advances the job through the detail actions',
       (tester) async {
-    SharedPreferences.setMockInitialValues({});
     final api = _StatefulTechApi();
+    await _openDetail(tester, api);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          skipWelcomeSplash,
-          technicianTokenStoreProvider.overrideWithValue(
-            InMemoryTechnicianTokenStore(token: 'jwt', technician: _sami),
-          ),
-          technicianApiProvider.overrideWithValue(api),
-        ],
-        child: const MicrocareApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    // Open the owned booking queue from the schedule landing.
-    await tester.tap(find.byTooltip('My jobs'));
-    await tester.pumpAndSettle();
-
-    // Open the (ASSIGNED) job's detail.
-    await tester.tap(find.text('Split AC Deep Cleaning'));
-    await tester.pumpAndSettle();
     expect(find.text('Acknowledge job'), findsOneWidget);
 
     // Acknowledge → status becomes Acknowledged and the action becomes "Start job".
@@ -168,7 +145,6 @@ void main() {
 
   testWidgets('mark as done is enabled once before+after photos exist, then completes',
       (tester) async {
-    SharedPreferences.setMockInitialValues({});
     final api = _StatefulTechApi(
       status: JobStatus.inProgress,
       photos: const [
@@ -176,27 +152,7 @@ void main() {
         JobPhoto(id: 'p2', kind: PhotoKind.after, url: 'k2', signedUrl: 'https://x/2.jpg'),
       ],
     );
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          skipWelcomeSplash,
-          technicianTokenStoreProvider.overrideWithValue(
-            InMemoryTechnicianTokenStore(token: 'jwt', technician: _sami),
-          ),
-          technicianApiProvider.overrideWithValue(api),
-        ],
-        child: const MicrocareApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    // Open the owned booking queue from the schedule landing.
-    await tester.tap(find.byTooltip('My jobs'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Split AC Deep Cleaning'));
-    await tester.pumpAndSettle();
+    await _openDetail(tester, api);
 
     // Both photo kinds present → no gate hint, and Mark as done completes the job.
     expect(find.textContaining('before and one after'), findsNothing);
@@ -206,36 +162,6 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
   });
-
-  testWidgets('empty queue shows the empty state', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          skipWelcomeSplash,
-          technicianTokenStoreProvider.overrideWithValue(
-            InMemoryTechnicianTokenStore(token: 'jwt', technician: _sami),
-          ),
-          technicianApiProvider.overrideWithValue(_EmptyTechApi()),
-        ],
-        child: const MicrocareApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    // Open the owned booking queue from the schedule landing.
-    await tester.tap(find.byTooltip('My jobs'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Nothing to do right now'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-  });
-}
-
-class _EmptyTechApi extends _FakeTechApi {
-  @override
-  Future<List<TechnicianJob>> jobs({String? status}) async => const [];
 }
 
 /// A fake whose single job advances through the lifecycle as actions are called,
@@ -269,6 +195,8 @@ class _StatefulTechApi implements TechnicianApi {
     required DateTime from,
     required DateTime to,
   }) async => const [];
+  @override
+  Future<void> completeScheduledJob(String taskId) async {}
   @override
   Future<TechnicianJob> job(String id) async => _job;
   @override

@@ -42,6 +42,8 @@ class _EmptyTechApi implements TechnicianApi {
     required DateTime to,
   }) async => const [];
   @override
+  Future<void> completeScheduledJob(String taskId) async {}
+  @override
   Future<TechnicianJob> job(String id) async => throw UnimplementedError();
   @override
   Future<TechnicianJob> acknowledgeJob(String id) async =>
@@ -131,11 +133,8 @@ void _tallSurface(WidgetTester tester) {
 
 Future<void> _openPortal(WidgetTester tester) async {
   await tester.pumpAndSettle();
-  // The schedule is the landing view; the booking queue (which hosts the Field
-  // Job Portal entry) is reached from it via the "My jobs" action.
-  await tester.tap(find.byTooltip('My jobs'));
-  await tester.pumpAndSettle();
-  // Staff queue → tap the Field Job Portal entry in the app bar.
+  // Staff schedule (the landing view) → tap the Field Job Portal entry in the
+  // app bar.
   await tester.tap(find.byIcon(Icons.assignment_outlined));
   await tester.pumpAndSettle();
   expect(find.text('Field Job Portal'), findsOneWidget);

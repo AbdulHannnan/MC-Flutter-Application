@@ -167,6 +167,63 @@ void main() {
     expect(row.status, 'scheduled');
   });
 
+  test('getTeamSchedule parses the full job detail (payment, invoice, contact)',
+      () async {
+    final adapter = _FakeAdapter((o) => _json({
+          'data': [
+            {
+              'taskId': 'task_1',
+              'customerName': 'Jane Doe',
+              'customerPhone': '0501234567',
+              'customerEmail': 'jane@example.com',
+              'serviceType': 'Deep clean',
+              'location': 'Marina, Dubai',
+              'bookingDateTime': '2026-12-24T09:00:00.000Z',
+              'payment': {'amount': '350.00', 'status': 'paid', 'method': 'card'},
+              'invoiceItems': [
+                {'name': 'Deep clean', 'quantity': 1, 'lineTotal': '300.00'},
+                {'description': 'Fridge', 'quantity': 2, 'amount': '50.00'},
+              ],
+              'notes': 'Ring twice',
+              'status': 'in_progress',
+              'scheduleStatus': 'scheduled',
+            },
+          ],
+        }));
+
+    final from = DateTime.utc(2026, 12, 23);
+    final to = DateTime.utc(2027, 1, 22);
+    final row = (await _api(adapter, token: 'jwt.sami')
+            .getTeamSchedule(from: from, to: to))
+        .single;
+
+    expect(row.customerPhone, '0501234567');
+    expect(row.customerEmail, 'jane@example.com');
+    expect(row.scheduledAt, '2026-12-24T09:00:00.000Z'); // bookingDateTime fallback
+    expect(row.paymentAmount!.amountMinor, 35000);
+    expect(row.paymentStatus, 'paid');
+    expect(row.paymentMethod, 'card');
+    expect(row.invoiceItems, hasLength(2));
+    expect(row.invoiceItems.first.label, 'Deep clean');
+    expect(row.invoiceItems[1].quantity, 2);
+    expect(row.invoiceItems[1].amount!.amountMinor, 5000);
+    expect(row.notes, 'Ring twice');
+    expect(row.isDone, isFalse);
+  });
+
+  test('completeScheduledJob PATCHes /technician/schedule/:taskId/complete',
+      () async {
+    final adapter = _FakeAdapter((o) => _json({'data': {'ok': true}}));
+    await _api(adapter, token: 'jwt.sami').completeScheduledJob('task_1');
+
+    final req = adapter.lastRequest!;
+    expect(req.method, 'PATCH');
+    expect(req.uri.path, '/functions/v1/technician/schedule/task_1/complete');
+    expect(req.headers.containsKey('apikey'), isTrue);
+    expect(req.headers['Authorization'], 'Bearer jwt.sami');
+    expect(req.data, isNull); // no body
+  });
+
   test('job GETs /technician/jobs/:id and parses the detail', () async {
     final adapter = _FakeAdapter((o) => _json({
           'data': {

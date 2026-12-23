@@ -1,12 +1,11 @@
 // lib/src/features/technician/screens/technician_schedule_screen.dart — the
-// technician's PRIMARY landing view: their team's CRM-scheduled jobs.
+// technician's SINGLE main job list: their team's CRM-scheduled jobs.
 //
 // Reads GET /technician/schedule (via [technicianScheduleProvider]) and lays the
-// visits out grouped by day, reusing the job-card styling from the booking queue.
-// READ-ONLY — it only displays the schedule; status changes are not wired here.
-// Pull-to-refresh re-fetches; loading / error / empty are handled inline. The
-// owned booking queue (the previous landing) is still reachable via the app-bar
-// action.
+// visits out grouped by day. Tapping a job opens its full CRM detail (where the
+// "mark done" action lives). Pull-to-refresh re-fetches; loading / error / empty
+// are handled inline. The Field Job Portal (a temporary feature) is reachable
+// from the app-bar action here.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,10 +37,12 @@ class TechnicianScheduleScreen extends ConsumerWidget {
           ],
         ),
         actions: [
+          // TEMPORARY — Field Job Portal entry (see FIELD_PORTAL_REMOVAL.md).
+          // Remove this IconButton at teardown.
           IconButton(
-            tooltip: 'My jobs',
-            icon: const Icon(Icons.checklist_outlined),
-            onPressed: () => context.push(AppRoutes.technicianQueue),
+            tooltip: 'Field Job Portal',
+            icon: const Icon(Icons.assignment_outlined),
+            onPressed: () => context.push(AppRoutes.fieldPortal),
           ),
           TextButton(
             onPressed: () =>
@@ -151,7 +152,7 @@ class _ScheduleCard extends StatelessWidget {
         : null;
     final team = [?job.teamName, ?members].join(' · ');
 
-    return AppCard(
+    final card = AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -188,6 +189,16 @@ class _ScheduleCard extends StatelessWidget {
           ],
         ],
       ),
+    );
+
+    // A job without a task id can't be opened (nothing to address the detail /
+    // complete action to) — show it, but not as a tappable row.
+    if (job.taskId == null) return card;
+    return InkWell(
+      onTap: () =>
+          context.push(AppRoutes.technicianScheduleJobOf(job.taskId!)),
+      borderRadius: AppRadii.lgAll,
+      child: card,
     );
   }
 }

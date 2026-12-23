@@ -77,12 +77,17 @@ abstract interface class TechnicianApi {
   Future<List<TechnicianJob>> jobs({String? status});
 
   /// The technician's TEAM schedule from the CRM for the `[from, to]` window
-  /// (GET /technician/schedule). Read-only: rows describe CRM-scheduled visits for
-  /// the technician's team, not the owned booking queue.
+  /// (GET /technician/schedule). Each row is the full CRM job (see
+  /// [TeamScheduleJob]); the schedule is the app's single main job list.
   Future<List<TeamScheduleJob>> getTeamSchedule({
     required DateTime from,
     required DateTime to,
   });
+
+  /// Mark a scheduled CRM job done (PATCH /technician/schedule/:taskId/complete):
+  /// CRM status → done, calendar → completed. The only write the schedule exposes.
+  /// Idempotent on the server; throws [ApiException] on failure.
+  Future<void> completeScheduledJob(String taskId);
 
   /// One owned job's full detail. Throws [ApiException] 404 if it isn't theirs.
   Future<TechnicianJob> job(String id);

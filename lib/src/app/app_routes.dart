@@ -26,10 +26,12 @@ class AppRoutes {
   static const String technicianLogin = '/technician/login';
   static const String technicianHome = '/technician';
 
-  /// The technician's own assigned booking queue (the previous landing view, now
-  /// reachable from the team schedule). Distinct from the `/technician/jobs/:id`
-  /// detail route below.
-  static const String technicianQueue = '/technician/queue';
+  /// The CRM scheduled-job detail — `:taskId` is the schedule row's task id.
+  /// Build with [technicianScheduleJobOf]. Opened by tapping a job on the
+  /// technician's main schedule list.
+  static const String technicianScheduleJob = '/technician/schedule/:taskId';
+  static String technicianScheduleJobOf(String taskId) =>
+      '/technician/schedule/$taskId';
 
   /// Technician job detail — `:id` is the booking/job id. Build with [technicianJobOf].
   static const String technicianJob = '/technician/jobs/:id';
