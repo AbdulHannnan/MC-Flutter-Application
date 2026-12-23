@@ -125,6 +125,48 @@ void main() {
     expect(adapter.lastRequest!.uri.queryParameters['status'], 'ASSIGNED');
   });
 
+  test('getTeamSchedule GETs /technician/schedule with the from/to window + bearer',
+      () async {
+    final adapter = _FakeAdapter((o) => _json({
+          'data': [
+            {
+              'taskId': 'task_1',
+              'teamName': 'Team A',
+              'customerName': 'Jane Doe',
+              'serviceType': 'Deep clean',
+              'addons': ['Fridge', 'Oven'],
+              'location': 'Marina, Dubai',
+              'status': 'scheduled',
+              'scheduledAt': '2026-12-24T09:00:00.000Z',
+              'assignedMembers': ['Sami', 'Omar'],
+            },
+          ],
+        }));
+
+    final from = DateTime.utc(2026, 12, 23);
+    final to = DateTime.utc(2027, 1, 22);
+    final rows =
+        await _api(adapter, token: 'jwt.sami').getTeamSchedule(from: from, to: to);
+
+    final req = adapter.lastRequest!;
+    expect(req.method, 'GET');
+    expect(req.uri.path, '/functions/v1/technician/schedule');
+    expect(req.headers.containsKey('apikey'), isTrue);
+    expect(req.headers['Authorization'], 'Bearer jwt.sami');
+    expect(req.uri.queryParameters['from'], from.toUtc().toIso8601String());
+    expect(req.uri.queryParameters['to'], to.toUtc().toIso8601String());
+
+    expect(rows, hasLength(1));
+    final row = rows.single;
+    expect(row.taskId, 'task_1');
+    expect(row.teamName, 'Team A');
+    expect(row.customerName, 'Jane Doe');
+    expect(row.serviceLabel, 'Deep clean');
+    expect(row.addons, ['Fridge', 'Oven']);
+    expect(row.assignedMembers, ['Sami', 'Omar']);
+    expect(row.status, 'scheduled');
+  });
+
   test('job GETs /technician/jobs/:id and parses the detail', () async {
     final adapter = _FakeAdapter((o) => _json({
           'data': {

@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http_parser/http_parser.dart';
 
 import 'supabase_technician_api.dart';
+import 'team_schedule_job.dart';
 import 'technician.dart';
 import 'technician_job.dart';
 
@@ -75,6 +76,14 @@ abstract interface class TechnicianApi {
   /// [JobStatus] wire code (e.g. `ASSIGNED`). Scoped server-side to this token.
   Future<List<TechnicianJob>> jobs({String? status});
 
+  /// The technician's TEAM schedule from the CRM for the `[from, to]` window
+  /// (GET /technician/schedule). Read-only: rows describe CRM-scheduled visits for
+  /// the technician's team, not the owned booking queue.
+  Future<List<TeamScheduleJob>> getTeamSchedule({
+    required DateTime from,
+    required DateTime to,
+  });
+
   /// One owned job's full detail. Throws [ApiException] 404 if it isn't theirs.
   Future<TechnicianJob> job(String id);
 
@@ -106,6 +115,17 @@ abstract interface class TechnicianApi {
 /// Parse a jobs-list response body (a JSON array) — shared by both backends.
 List<TechnicianJob> parseJobs(List<dynamic> data) =>
     data.map((e) => TechnicianJob.fromJson(e as Map<String, dynamic>)).toList();
+
+/// Parse a team-schedule response body (a JSON array under `data`).
+List<TeamScheduleJob> parseTeamSchedule(List<dynamic> data) => data
+    .map((e) => TeamScheduleJob.fromJson(e as Map<String, dynamic>))
+    .toList();
+
+/// Build the `?from=&to=` ISO window query for the schedule endpoint.
+Map<String, dynamic> scheduleQuery(DateTime from, DateTime to) => {
+      'from': from.toUtc().toIso8601String(),
+      'to': to.toUtc().toIso8601String(),
+    };
 
 /// Parse a login response body (`{ token, technician }`) — shared by both backends.
 TechnicianLoginResult parseLoginResult(Map<String, dynamic> data) =>

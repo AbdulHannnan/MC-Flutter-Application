@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../config/app_config.dart';
 import '../../../core/network/api_client.dart';
+import 'team_schedule_job.dart';
 import 'technician.dart';
 import 'technician_api.dart';
 import 'technician_job.dart';
@@ -62,6 +63,19 @@ class SupabaseTechnicianApi implements TechnicianApi {
       headers: _gatewayHeaders,
     );
     return parseJobs(data);
+  }
+
+  @override
+  Future<List<TeamScheduleJob>> getTeamSchedule({
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    final data = await _client.get<List<dynamic>>(
+      '/technician/schedule',
+      query: scheduleQuery(from, to),
+      headers: _gatewayHeaders,
+    );
+    return parseTeamSchedule(data);
   }
 
   @override

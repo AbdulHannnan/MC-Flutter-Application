@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:microcare/main.dart';
+import 'package:microcare/src/features/technician/data/team_schedule_job.dart';
 import 'package:microcare/src/features/technician/data/technician_api.dart';
 import 'package:microcare/src/features/technician/data/technician_job.dart';
 import 'package:microcare/src/features/technician/technician.dart';
@@ -59,6 +60,11 @@ class _FakeTechApi implements TechnicianApi {
   @override
   Future<List<TechnicianJob>> jobs({String? status}) async => [_listJob];
   @override
+  Future<List<TeamScheduleJob>> getTeamSchedule({
+    required DateTime from,
+    required DateTime to,
+  }) async => const [];
+  @override
   Future<TechnicianJob> job(String id) async => _detailJob;
   @override
   Future<TechnicianJob> acknowledgeJob(String id) async => _detailJob;
@@ -90,6 +96,10 @@ void main() {
     SharedPreferences.setMockInitialValues({});
 
     await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+
+    // The schedule is the landing view; open the owned booking queue from it.
+    await tester.tap(find.byTooltip('My jobs'));
     await tester.pumpAndSettle();
 
     // The queue shows the job card.
@@ -128,6 +138,10 @@ void main() {
         child: const MicrocareApp(),
       ),
     );
+    await tester.pumpAndSettle();
+
+    // Open the owned booking queue from the schedule landing.
+    await tester.tap(find.byTooltip('My jobs'));
     await tester.pumpAndSettle();
 
     // Open the (ASSIGNED) job's detail.
@@ -177,6 +191,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // Open the owned booking queue from the schedule landing.
+    await tester.tap(find.byTooltip('My jobs'));
+    await tester.pumpAndSettle();
+
     await tester.tap(find.text('Split AC Deep Cleaning'));
     await tester.pumpAndSettle();
 
@@ -204,6 +222,10 @@ void main() {
         child: const MicrocareApp(),
       ),
     );
+    await tester.pumpAndSettle();
+
+    // Open the owned booking queue from the schedule landing.
+    await tester.tap(find.byTooltip('My jobs'));
     await tester.pumpAndSettle();
 
     expect(find.text('Nothing to do right now'), findsOneWidget);
@@ -242,6 +264,11 @@ class _StatefulTechApi implements TechnicianApi {
   Future<Technician> me() async => _sami;
   @override
   Future<List<TechnicianJob>> jobs({String? status}) async => [_job];
+  @override
+  Future<List<TeamScheduleJob>> getTeamSchedule({
+    required DateTime from,
+    required DateTime to,
+  }) async => const [];
   @override
   Future<TechnicianJob> job(String id) async => _job;
   @override

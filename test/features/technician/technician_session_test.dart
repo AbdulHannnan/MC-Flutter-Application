@@ -6,6 +6,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:microcare/src/core/network/api_exception.dart';
+import 'package:microcare/src/features/technician/data/team_schedule_job.dart';
 import 'package:microcare/src/features/technician/data/technician.dart';
 import 'package:microcare/src/features/technician/data/technician_api.dart';
 import 'package:microcare/src/features/technician/data/technician_job.dart';
@@ -40,6 +41,11 @@ class _FakeTechApi implements TechnicianApi {
 
   @override
   Future<List<TechnicianJob>> jobs({String? status}) async => const [];
+  @override
+  Future<List<TeamScheduleJob>> getTeamSchedule({
+    required DateTime from,
+    required DateTime to,
+  }) async => const [];
 
   @override
   Future<TechnicianJob> job(String id) async => throw UnimplementedError();

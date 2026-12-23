@@ -8,6 +8,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_exception.dart';
+import 'data/team_schedule_job.dart';
 import 'data/technician_api.dart';
 import 'data/technician_job.dart';
 
@@ -27,6 +28,20 @@ final technicianJobsProvider =
     FutureProvider.autoDispose.family<List<TechnicianJob>, JobStatus?>(
   (ref, filter) =>
       ref.watch(technicianApiProvider).jobs(status: filter?.code),
+  retry: technicianJobsRetry,
+);
+
+/// The technician's TEAM schedule from the CRM — the visits for their team over a
+/// window starting at local midnight today (30 days ahead). This is the primary
+/// landing view; pull-to-refresh invalidates it. Read-only.
+final technicianScheduleProvider =
+    FutureProvider.autoDispose<List<TeamScheduleJob>>(
+  (ref) {
+    final now = DateTime.now();
+    final from = DateTime(now.year, now.month, now.day);
+    final to = from.add(const Duration(days: 30));
+    return ref.watch(technicianApiProvider).getTeamSchedule(from: from, to: to);
+  },
   retry: technicianJobsRetry,
 );
 

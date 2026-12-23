@@ -15,10 +15,11 @@ import 'package:microcare/main.dart';
 import 'package:microcare/src/app/app_router.dart';
 import 'package:microcare/src/features/auth/auth.dart';
 import 'package:microcare/src/features/services/catalog_repository.dart';
+import 'package:microcare/src/features/technician/data/team_schedule_job.dart';
 import 'package:microcare/src/features/technician/data/technician_api.dart';
 import 'package:microcare/src/features/technician/data/technician_job.dart';
-import 'package:microcare/src/features/technician/screens/technician_home_screen.dart';
 import 'package:microcare/src/features/technician/screens/technician_login_screen.dart';
+import 'package:microcare/src/features/technician/screens/technician_schedule_screen.dart';
 import 'package:microcare/src/features/technician/technician.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -72,6 +73,11 @@ class _FakeTechApi implements TechnicianApi {
 
   @override
   Future<List<TechnicianJob>> jobs({String? status}) async => const [];
+  @override
+  Future<List<TeamScheduleJob>> getTeamSchedule({
+    required DateTime from,
+    required DateTime to,
+  }) async => const [];
 
   @override
   Future<TechnicianJob> job(String id) async => throw UnimplementedError();
@@ -129,14 +135,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(TechnicianHomeScreen), findsOneWidget);
-    expect(find.text('Nothing to do right now'), findsOneWidget); // empty queue
-    expect(find.text('Hi Sami 👋'), findsOneWidget);
+    expect(find.byType(TechnicianScheduleScreen), findsOneWidget);
+    expect(find.text('No jobs scheduled'), findsOneWidget); // empty schedule
+    expect(find.text('Team schedule'), findsOneWidget);
 
     // Deep-linking into the customer app bounces back to the staff area.
     _routerOf(tester).go('/cart');
     await tester.pumpAndSettle();
-    expect(find.byType(TechnicianHomeScreen), findsOneWidget);
+    expect(find.byType(TechnicianScheduleScreen), findsOneWidget);
     expect(find.text('Your cart'), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
@@ -152,7 +158,7 @@ void main() {
 
     _routerOf(tester).go('/technician');
     await tester.pumpAndSettle();
-    expect(find.byType(TechnicianHomeScreen), findsNothing);
+    expect(find.byType(TechnicianScheduleScreen), findsNothing);
     expect(find.text('Hi Jane 👋'), findsOneWidget); // bounced back
 
     await tester.pumpWidget(const SizedBox());
@@ -173,7 +179,7 @@ void main() {
     // The staff area itself is not reachable signed-out — bounces to customer login.
     _routerOf(tester).go('/technician');
     await tester.pumpAndSettle();
-    expect(find.byType(TechnicianHomeScreen), findsNothing);
+    expect(find.byType(TechnicianScheduleScreen), findsNothing);
     expect(find.text('Welcome back'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());

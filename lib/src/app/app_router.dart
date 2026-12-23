@@ -47,6 +47,7 @@ import '../features/services/screens/service_detail_screen.dart';
 import '../features/technician/screens/technician_home_screen.dart';
 import '../features/technician/screens/technician_job_detail_screen.dart';
 import '../features/technician/screens/technician_login_screen.dart';
+import '../features/technician/screens/technician_schedule_screen.dart';
 import '../features/technician/technician.dart';
 import 'app_routes.dart';
 import 'screens/home_screen.dart';
@@ -110,8 +111,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
 
       // Technician (staff) area — the guard lets only technician accounts in.
+      // The team schedule (from the CRM) is the landing view; the owned booking
+      // queue stays available at /technician/queue.
       GoRoute(
         path: AppRoutes.technicianHome,
+        builder: (context, state) => const TechnicianScheduleScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.technicianQueue,
         builder: (context, state) => const TechnicianHomeScreen(),
       ),
       GoRoute(

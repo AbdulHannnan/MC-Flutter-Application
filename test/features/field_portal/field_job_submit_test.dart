@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:microcare/main.dart';
 import 'package:microcare/src/features/field_portal/field_portal.dart';
+import 'package:microcare/src/features/technician/data/team_schedule_job.dart';
 import 'package:microcare/src/features/technician/data/technician_api.dart';
 import 'package:microcare/src/features/technician/data/technician_job.dart';
 import 'package:microcare/src/features/technician/technician.dart';
@@ -35,6 +36,11 @@ class _EmptyTechApi implements TechnicianApi {
   Future<Technician> me() async => _sami;
   @override
   Future<List<TechnicianJob>> jobs({String? status}) async => const [];
+  @override
+  Future<List<TeamScheduleJob>> getTeamSchedule({
+    required DateTime from,
+    required DateTime to,
+  }) async => const [];
   @override
   Future<TechnicianJob> job(String id) async => throw UnimplementedError();
   @override
@@ -125,7 +131,11 @@ void _tallSurface(WidgetTester tester) {
 
 Future<void> _openPortal(WidgetTester tester) async {
   await tester.pumpAndSettle();
-  // Staff home → tap the Field Job Portal entry in the app bar.
+  // The schedule is the landing view; the booking queue (which hosts the Field
+  // Job Portal entry) is reached from it via the "My jobs" action.
+  await tester.tap(find.byTooltip('My jobs'));
+  await tester.pumpAndSettle();
+  // Staff queue → tap the Field Job Portal entry in the app bar.
   await tester.tap(find.byIcon(Icons.assignment_outlined));
   await tester.pumpAndSettle();
   expect(find.text('Field Job Portal'), findsOneWidget);
