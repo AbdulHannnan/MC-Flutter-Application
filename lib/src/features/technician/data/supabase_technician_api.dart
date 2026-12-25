@@ -79,9 +79,13 @@ class SupabaseTechnicianApi implements TechnicianApi {
   }
 
   @override
-  Future<void> completeScheduledJob(String taskId) async {
+  Future<void> completeScheduledJob(
+    String taskId,
+    JobCompletion completion,
+  ) async {
     await _client.patch<Map<String, dynamic>>(
       '/technician/schedule/$taskId/complete',
+      body: completion.toJson(),
       headers: _gatewayHeaders,
     );
   }

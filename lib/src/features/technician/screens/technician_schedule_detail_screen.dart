@@ -17,6 +17,7 @@ import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../models/money.dart';
 import '../data/team_schedule_job.dart';
+import '../data/technician_api.dart';
 import '../jobs_providers.dart';
 
 class TechnicianScheduleDetailScreen extends ConsumerStatefulWidget {
@@ -34,9 +35,23 @@ class _TechnicianScheduleDetailScreenState
   bool _submitting = false;
 
   Future<void> _markDone() async {
+    // Collect the completion details (remarks, client nature, payment method)
+    // before marking done — these are sent to the CRM for the salesperson.
+    final jobs = ref.read(technicianScheduleProvider).asData?.value;
+    final job = jobs == null ? null : _find(jobs, widget.taskId);
+    final completion = await showDialog<JobCompletion>(
+      context: context,
+      builder: (_) =>
+          _CompleteJobDialog(initialClientNature: job?.clientNature),
+    );
+    // Dialog dismissed / cancelled → nothing to do.
+    if (completion == null || !mounted) return;
+
     setState(() => _submitting = true);
     try {
-      await ref.read(jobActionsProvider).completeScheduled(widget.taskId);
+      await ref
+          .read(jobActionsProvider)
+          .completeScheduled(widget.taskId, completion);
       _toast('Job marked done.');
     } on ApiException catch (e) {
       _toast(e.message);
@@ -129,6 +144,157 @@ class _MarkDoneBar extends StatelessWidget {
         fullWidth: true,
         loading: submitting,
         onPressed: done ? null : onMarkDone,
+      ),
+    );
+  }
+}
+
+/// The "complete job" form shown when the technician taps Mark done. Collects
+/// free-text remarks + client nature and the (required) payment-collection
+/// method, and pops a [JobCompletion] on submit (null when cancelled).
+class _CompleteJobDialog extends StatefulWidget {
+  const _CompleteJobDialog({this.initialClientNature});
+
+  /// Pre-fills the client-nature field from the job's existing value, if any.
+  final String? initialClientNature;
+
+  @override
+  State<_CompleteJobDialog> createState() => _CompleteJobDialogState();
+}
+
+class _CompleteJobDialogState extends State<_CompleteJobDialog> {
+  late final TextEditingController _remarks;
+  late final TextEditingController _clientNature;
+  PaymentCollection? _payment;
+  bool _showPaymentError = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _remarks = TextEditingController();
+    _clientNature =
+        TextEditingController(text: widget.initialClientNature ?? '');
+  }
+
+  @override
+  void dispose() {
+    _remarks.dispose();
+    _clientNature.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final payment = _payment;
+    if (payment == null) {
+      setState(() => _showPaymentError = true);
+      return;
+    }
+    Navigator.of(context).pop(
+      JobCompletion(
+        remarks: _remarks.text.trim(),
+        clientNature: _clientNature.text.trim(),
+        paymentCollection: payment,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppColors.surface,
+      title: const AppText('Complete job', variant: AppTextVariant.h3),
+      content: SizedBox(
+        width: 400,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppTextField(
+                label: 'Remarks',
+                controller: _remarks,
+                hintText: 'Anything to note for the office',
+                textCapitalization: TextCapitalization.sentences,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              AppTextField(
+                label: 'Client nature',
+                controller: _clientNature,
+                hintText: 'e.g. Residential',
+                textCapitalization: TextCapitalization.sentences,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              const AppText('Payment collection',
+                  variant: AppTextVariant.caption),
+              const SizedBox(height: AppSpacing.xs),
+              _PaymentPicker(
+                value: _payment,
+                hasError: _showPaymentError,
+                onChanged: (v) => setState(() {
+                  _payment = v;
+                  _showPaymentError = false;
+                }),
+              ),
+              if (_showPaymentError) ...[
+                const SizedBox(height: AppSpacing.xs),
+                const AppText('Choose how payment was collected.',
+                    variant: AppTextVariant.caption,
+                    color: AppTextColor.danger),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        AppButton(
+          label: 'Cancel',
+          variant: AppButtonVariant.ghost,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        AppButton(label: 'Complete', onPressed: _submit),
+      ],
+    );
+  }
+}
+
+/// A bordered dropdown for the payment-collection method, styled to match
+/// [AppTextField].
+class _PaymentPicker extends StatelessWidget {
+  const _PaymentPicker({
+    required this.value,
+    required this.hasError,
+    required this.onChanged,
+  });
+
+  final PaymentCollection? value;
+  final bool hasError;
+  final ValueChanged<PaymentCollection?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        border: Border.all(
+          color: hasError ? AppColors.danger : AppColors.border,
+        ),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<PaymentCollection>(
+          isExpanded: true,
+          value: value,
+          hint: Text('Select method',
+              style:
+                  AppTextStyles.body.copyWith(color: AppColors.textSubtle)),
+          style: AppTextStyles.body,
+          items: [
+            for (final method in PaymentCollection.values)
+              DropdownMenuItem(value: method, child: Text(method.label)),
+          ],
+          onChanged: onChanged,
+        ),
       ),
     );
   }

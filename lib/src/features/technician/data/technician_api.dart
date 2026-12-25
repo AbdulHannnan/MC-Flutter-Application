@@ -25,6 +25,47 @@ class TechnicianLoginResult {
   const TechnicianLoginResult({required this.token, required this.technician});
 }
 
+/// How the technician collected payment on the visit, chosen when marking a job
+/// done. The [code] is the stable wire value sent to the CRM; [label] is the
+/// human text shown in the picker.
+enum PaymentCollection {
+  cash('cash', 'Cash'),
+  pos('pos', 'POS Machine'),
+  bankTransfer('bank_transfer', 'Bank transfer');
+
+  const PaymentCollection(this.code, this.label);
+
+  /// The wire value stored on the CRM (e.g. `pos`).
+  final String code;
+
+  /// The human label shown in the completion picker (e.g. `POS Machine`).
+  final String label;
+}
+
+/// The data the technician fills in when completing a scheduled CRM job: free-text
+/// [remarks] and [clientNature], plus the required [paymentCollection] method.
+/// Serialised as the PATCH body of the "complete" call; the CRM stores it and
+/// shows it under the job on the salesperson's view.
+class JobCompletion {
+  final String? remarks;
+  final String? clientNature;
+  final PaymentCollection paymentCollection;
+
+  const JobCompletion({
+    this.remarks,
+    this.clientNature,
+    required this.paymentCollection,
+  });
+
+  /// Only the filled fields are sent; the payment method is always present.
+  Map<String, dynamic> toJson() => {
+        if (remarks != null && remarks!.isNotEmpty) 'remarks': remarks,
+        if (clientNature != null && clientNature!.isNotEmpty)
+          'clientNature': clientNature,
+        'paymentCollection': paymentCollection.code,
+      };
+}
+
 /// One image to upload, decoupled from the picker: its bytes, a filename, and a
 /// MIME type the backend accepts (image/jpeg|png|webp|heic|heif).
 class PhotoUpload {
@@ -86,8 +127,10 @@ abstract interface class TechnicianApi {
 
   /// Mark a scheduled CRM job done (PATCH /technician/schedule/:taskId/complete):
   /// CRM status → done, calendar → completed. The only write the schedule exposes.
-  /// Idempotent on the server; throws [ApiException] on failure.
-  Future<void> completeScheduledJob(String taskId);
+  /// [completion] carries the remarks / client nature / payment-collection method
+  /// the technician filled in; it's sent as the JSON body and persisted on the CRM
+  /// for the salesperson to see. Idempotent on the server; throws [ApiException].
+  Future<void> completeScheduledJob(String taskId, JobCompletion completion);
 
   /// One owned job's full detail. Throws [ApiException] 404 if it isn't theirs.
   Future<TechnicianJob> job(String id);

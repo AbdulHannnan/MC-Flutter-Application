@@ -229,17 +229,28 @@ void main() {
     expect(row.isDone, isFalse);
   });
 
-  test('completeScheduledJob PATCHes /technician/schedule/:taskId/complete',
+  test('completeScheduledJob PATCHes /complete with the completion body',
       () async {
     final adapter = _FakeAdapter((o) => _json({'data': {'ok': true}}));
-    await _api(adapter, token: 'jwt.sami').completeScheduledJob('task_1');
+    await _api(adapter, token: 'jwt.sami').completeScheduledJob(
+      'task_1',
+      const JobCompletion(
+        remarks: 'All good',
+        clientNature: 'Residential',
+        paymentCollection: PaymentCollection.pos,
+      ),
+    );
 
     final req = adapter.lastRequest!;
     expect(req.method, 'PATCH');
     expect(req.uri.path, '/functions/v1/technician/schedule/task_1/complete');
     expect(req.headers.containsKey('apikey'), isTrue);
     expect(req.headers['Authorization'], 'Bearer jwt.sami');
-    expect(req.data, isNull); // no body
+    expect(req.data, {
+      'remarks': 'All good',
+      'clientNature': 'Residential',
+      'paymentCollection': 'pos', // the stable wire code
+    });
   });
 
   test('job GETs /technician/jobs/:id and parses the detail', () async {

@@ -94,10 +94,14 @@ class JobActions {
     _ref.invalidate(technicianJobProvider(id));
   }
 
-  /// Mark a scheduled CRM job done, then refresh the schedule so the list (and
-  /// the job's detail, which reads from it) reflects the completed state.
-  Future<void> completeScheduled(String taskId) async {
-    await _api.completeScheduledJob(taskId);
+  /// Mark a scheduled CRM job done with the technician's [completion] details,
+  /// then refresh the schedule so the list (and the job's detail, which reads from
+  /// it) reflects the completed state.
+  Future<void> completeScheduled(
+    String taskId,
+    JobCompletion completion,
+  ) async {
+    await _api.completeScheduledJob(taskId, completion);
     _ref.invalidate(technicianScheduleProvider);
   }
 

@@ -80,7 +80,7 @@ class _FakeTechApi implements TechnicianApi {
   }) async => const [];
 
   @override
-  Future<void> completeScheduledJob(String taskId) async {}
+  Future<void> completeScheduledJob(String taskId, JobCompletion completion) async {}
 
   @override
   Future<TechnicianJob> job(String id) async => throw UnimplementedError();

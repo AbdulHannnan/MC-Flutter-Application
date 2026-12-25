@@ -42,7 +42,7 @@ class _EmptyTechApi implements TechnicianApi {
     required DateTime to,
   }) async => const [];
   @override
-  Future<void> completeScheduledJob(String taskId) async {}
+  Future<void> completeScheduledJob(String taskId, JobCompletion completion) async {}
   @override
   Future<TechnicianJob> job(String id) async => throw UnimplementedError();
   @override

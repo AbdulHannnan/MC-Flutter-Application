@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:microcare/main.dart';
 import 'package:microcare/src/app/app_router.dart';
 import 'package:microcare/src/app/app_routes.dart';
+import 'package:microcare/src/core/widgets/widgets.dart';
 import 'package:microcare/src/features/technician/data/team_schedule_job.dart';
 import 'package:microcare/src/features/technician/data/technician_api.dart';
 import 'package:microcare/src/features/technician/data/technician_job.dart';
@@ -67,9 +68,13 @@ class _ScheduleTechApi implements TechnicianApi {
     required DateTime to,
   }) async => [_job];
 
+  JobCompletion? lastCompletion;
+
   @override
-  Future<void> completeScheduledJob(String taskId) async {
+  Future<void> completeScheduledJob(
+      String taskId, JobCompletion completion) async {
     completeCalls++;
+    lastCompletion = completion;
     completed = true;
   }
 
@@ -154,10 +159,35 @@ void main() {
     // Derived close time = start (09:00) + 90 + 30 = 11:00 local.
     expect(find.text('11:00 (incl. 30 min travel)'), findsOneWidget);
 
-    // Mark done → server called, list refreshed, button relabelled + disabled.
+    // Mark done opens the completion dialog (not an immediate server call).
     await tester.tap(find.text('Mark done'));
     await tester.pumpAndSettle();
+    expect(find.text('Complete job'), findsOneWidget);
+    expect(api.completeCalls, 0);
+
+    // Payment collection is required — completing without it shows an error.
+    await tester.tap(find.widgetWithText(AppButton, 'Complete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose how payment was collected.'), findsOneWidget);
+    expect(api.completeCalls, 0);
+
+    // Fill remarks, pick a payment method, then complete.
+    await tester.enterText(
+        find.widgetWithText(AppTextField, 'Anything to note for the office'),
+        'Done and dusted');
+    await tester.tap(find.byType(DropdownButton<PaymentCollection>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('POS Machine').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppButton, 'Complete'));
+    await tester.pumpAndSettle();
+
+    // Server called with the collected completion; list refreshed; button
+    // relabelled + disabled.
     expect(api.completeCalls, 1);
+    expect(api.lastCompletion!.remarks, 'Done and dusted');
+    expect(api.lastCompletion!.clientNature, 'Residential'); // prefilled
+    expect(api.lastCompletion!.paymentCollection, PaymentCollection.pos);
     expect(find.text('Job marked done.'), findsOneWidget); // snackbar
     expect(find.text('Completed'), findsOneWidget);
     expect(find.text('Mark done'), findsNothing);
