@@ -173,12 +173,21 @@ void main() {
           'data': [
             {
               'taskId': 'task_1',
+              'jobNo': 'JOB-2026-001',
               'customerName': 'Jane Doe',
-              'customerPhone': '0501234567',
+              'mobile': '0501234567',
               'customerEmail': 'jane@example.com',
               'serviceType': 'Deep clean',
               'location': 'Marina, Dubai',
+              'propertyType': 'Villa',
+              'clientNature': 'Residential',
+              'securityPass': 'Gate code 4455',
+              'additionalServices': 'Extra condenser clean',
+              'remarks': 'Ring twice',
               'bookingDateTime': '2026-12-24T09:00:00.000Z',
+              'duration': '1:30',
+              'totalPayment': '350.00',
+              'advanceReceived': '100.00',
               'payment': {'amount': '350.00', 'status': 'paid', 'method': 'card'},
               'invoiceItems': [
                 {'name': 'Deep clean', 'quantity': 1, 'lineTotal': '300.00'},
@@ -197,9 +206,18 @@ void main() {
             .getTeamSchedule(from: from, to: to))
         .single;
 
-    expect(row.customerPhone, '0501234567');
+    expect(row.jobNo, 'JOB-2026-001');
+    expect(row.customerPhone, '0501234567'); // `mobile` spelling
     expect(row.customerEmail, 'jane@example.com');
+    expect(row.propertyType, 'Villa');
+    expect(row.clientNature, 'Residential');
+    expect(row.securityPass, 'Gate code 4455');
+    expect(row.additionalServices, 'Extra condenser clean');
     expect(row.scheduledAt, '2026-12-24T09:00:00.000Z'); // bookingDateTime fallback
+    expect(row.duration, '1:30');
+    expect(row.durationMinutes, 90);
+    expect(row.totalPayment!.amountMinor, 35000);
+    expect(row.advanceReceived!.amountMinor, 10000);
     expect(row.paymentAmount!.amountMinor, 35000);
     expect(row.paymentStatus, 'paid');
     expect(row.paymentMethod, 'card');
@@ -207,7 +225,7 @@ void main() {
     expect(row.invoiceItems.first.label, 'Deep clean');
     expect(row.invoiceItems[1].quantity, 2);
     expect(row.invoiceItems[1].amount!.amountMinor, 5000);
-    expect(row.notes, 'Ring twice');
+    expect(row.notes, 'Ring twice'); // `remarks` spelling
     expect(row.isDone, isFalse);
   });
 

@@ -15,6 +15,7 @@ import '../../../core/format/date_time.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../../models/money.dart';
 import '../data/team_schedule_job.dart';
 import '../jobs_providers.dart';
 
@@ -140,10 +141,13 @@ class _JobDetail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final when = (job.scheduledAt != null && job.scheduledAt!.isNotEmpty)
-        ? '${formatFullDate(toLocalIsoDate(job.scheduledAt!))}\n'
-            '${formatTime(job.scheduledAt!)}'
-        : 'Not scheduled';
+    final hasStart = job.scheduledAt != null && job.scheduledAt!.isNotEmpty;
+    final dateLine =
+        hasStart ? formatFullDate(toLocalIsoDate(job.scheduledAt!)) : null;
+    final startTime = hasStart ? formatTime(job.scheduledAt!) : null;
+    final close = job.closeTime;
+    final closeText =
+        close == null ? null : '${_hhmm(close)} (incl. 30 min travel)';
     final members = job.assignedMembers.isNotEmpty
         ? job.assignedMembers.join(', ')
         : null;
@@ -164,7 +168,24 @@ class _JobDetail extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.lg),
 
-        _Section(title: 'When', child: AppText(when)),
+        if (job.jobNo != null)
+          _Section(title: 'Job no', child: AppText(job.jobNo!)),
+        _Section(
+          title: 'When',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppText(dateLine ?? 'Not scheduled'),
+              if (startTime != null) ...[
+                const SizedBox(height: AppSpacing.xs),
+                _LineRow(label: 'Start time', trailing: startTime),
+              ],
+              _LineRow(label: 'Job duration', trailing: job.duration ?? '—'),
+              if (closeText != null)
+                _LineRow(label: 'Close time', trailing: closeText),
+            ],
+          ),
+        ),
         _Section(
           title: 'Where',
           child: AppText(
@@ -202,6 +223,28 @@ class _JobDetail extends StatelessWidget {
             ],
           ),
         ),
+        if (job.propertyType != null)
+          _Section(
+            title: 'Property type',
+            child: AppText(job.propertyType!),
+          ),
+        if (job.clientNature != null)
+          _Section(
+            title: 'Client nature',
+            child: AppText(job.clientNature!),
+          ),
+        if (job.securityPass != null)
+          _Section(
+            title: 'Security pass',
+            child: AppText(job.securityPass!),
+          ),
+        if (job.additionalServices != null)
+          _Section(
+            title: 'Additional services',
+            child: AppText(job.additionalServices!),
+          ),
+        if (job.notes != null)
+          _Section(title: 'Remarks', child: AppText(job.notes!)),
         _Section(
           title: 'Team',
           child: Column(
@@ -221,11 +264,15 @@ class _JobDetail extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (job.paymentAmount != null)
+                if (_total != null)
                   _LineRow(
-                      label: 'Amount',
-                      trailing: job.paymentAmount!.format(),
+                      label: 'Total',
+                      trailing: _total!.format(),
                       strong: true),
+                if (job.advanceReceived != null)
+                  _LineRow(
+                      label: 'Advance received',
+                      trailing: job.advanceReceived!.format()),
                 if (job.paymentStatus != null)
                   _LineRow(label: 'Status', trailing: job.paymentStatus),
                 if (job.paymentMethod != null)
@@ -249,8 +296,6 @@ class _JobDetail extends StatelessWidget {
               ],
             ),
           ),
-        if (job.notes != null)
-          _Section(title: 'Notes', child: AppText(job.notes!)),
         _Section(
           title: 'Status',
           child: Column(
@@ -266,11 +311,20 @@ class _JobDetail extends StatelessWidget {
     );
   }
 
+  /// The headline payment figure — the explicit `totalPayment` when the CRM sends
+  /// it, otherwise the legacy single payment amount.
+  Money? get _total => job.totalPayment ?? job.paymentAmount;
+
   bool get _hasPayment =>
-      job.paymentAmount != null ||
+      _total != null ||
+      job.advanceReceived != null ||
       job.paymentStatus != null ||
       job.paymentMethod != null;
 }
+
+/// A local 24-hour "HH:MM" clock label for the derived close time.
+String _hhmm(DateTime t) =>
+    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
 /// Shown when the task is no longer in the loaded schedule window.
 class _NotFound extends StatelessWidget {

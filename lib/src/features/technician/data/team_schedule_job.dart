@@ -41,11 +41,15 @@ class TeamScheduleJob {
   /// "complete" action is addressed to. (Not a booking id.)
   final String? taskId;
 
+  /// The CRM job number — a human-facing reference for the job, when present.
+  final String? jobNo;
+
   // ── Who ──
   final String? teamName;
   final String? customerName;
 
-  /// Customer contact details.
+  /// Customer contact details. The CRM sends the contact number as `mobile`
+  /// (older spellings `customerPhone`/`contactPhone`/`phone` are still accepted).
   final String? customerPhone;
   final String? customerEmail;
 
@@ -61,20 +65,40 @@ class TeamScheduleJob {
   /// A human-readable location/address for the visit.
   final String? location;
 
+  /// Property type (e.g. "Apartment", "Villa"), when present.
+  final String? propertyType;
+
+  /// The nature of the client (e.g. "Residential", "Commercial"), raw CRM value.
+  final String? clientNature;
+
+  /// Building/security access pass info the technician needs, when present.
+  final String? securityPass;
+
+  /// Free-text "additional services" requested on the job, when present.
+  final String? additionalServices;
+
   // ── When ──
   /// ISO datetime of the scheduled visit — the backend sends it as `scheduledAt`
   /// or `bookingDateTime`; we accept either.
   final String? scheduledAt;
+
+  /// The job duration as the CRM stores it — FREE TEXT (e.g. "1:30", "2 hours",
+  /// "90 min"). Parsed to minutes by [durationMinutes]; drives [closeTime].
+  final String? duration;
 
   // ── Money ──
   final Money? paymentAmount;
   final String? paymentStatus;
   final String? paymentMethod;
 
+  /// The total job payment and the advance already received, when present.
+  final Money? totalPayment;
+  final Money? advanceReceived;
+
   /// Invoice / quote line items (empty when none).
   final List<InvoiceLine> invoiceItems;
 
-  /// Free-text notes on the job / invoice.
+  /// Free-text remarks / notes on the job (CRM `remarks`, or invoice notes).
   final String? notes;
 
   // ── Status ──
@@ -86,6 +110,7 @@ class TeamScheduleJob {
 
   const TeamScheduleJob({
     this.taskId,
+    this.jobNo,
     this.teamName,
     this.customerName,
     this.customerPhone,
@@ -94,10 +119,17 @@ class TeamScheduleJob {
     this.serviceType,
     this.addons = const [],
     this.location,
+    this.propertyType,
+    this.clientNature,
+    this.securityPass,
+    this.additionalServices,
     this.scheduledAt,
+    this.duration,
     this.paymentAmount,
     this.paymentStatus,
     this.paymentMethod,
+    this.totalPayment,
+    this.advanceReceived,
     this.invoiceItems = const [],
     this.notes,
     this.status,
@@ -113,6 +145,21 @@ class TeamScheduleJob {
   /// A service label with a neutral fallback.
   String get serviceLabel =>
       (serviceType != null && serviceType!.isNotEmpty) ? serviceType! : 'Visit';
+
+  /// The job's [duration] parsed to whole minutes (default 60 when blank or
+  /// unparseable). See [parseDurationMinutes].
+  int get durationMinutes => parseDurationMinutes(duration);
+
+  /// The derived CLOSE time (not a wire field): start + job duration + 30 min of
+  /// travel, in the device's LOCAL wall-clock. Null when the job has no start
+  /// time. Start is [scheduledAt] (which already falls back to `bookingDateTime`).
+  DateTime? get closeTime {
+    final iso = scheduledAt;
+    if (iso == null || iso.isEmpty) return null;
+    final start = DateTime.tryParse(iso)?.toLocal();
+    if (start == null) return null;
+    return start.add(Duration(minutes: durationMinutes + 30));
+  }
 
   /// Whether the job is already completed — the "mark done" action is then a
   /// no-op (disabled). True when either the CRM status or the calendar status
@@ -133,17 +180,23 @@ class TeamScheduleJob {
 
     return TeamScheduleJob(
       taskId: _str(j['taskId']),
+      jobNo: _str(j['jobNo'] ?? j['jobNumber']),
       teamName: _str(j['teamName']),
       customerName: _str(j['customerName']),
-      customerPhone:
-          _str(j['customerPhone'] ?? j['contactPhone'] ?? j['phone']),
+      customerPhone: _str(
+          j['mobile'] ?? j['customerPhone'] ?? j['contactPhone'] ?? j['phone']),
       customerEmail:
           _str(j['customerEmail'] ?? j['contactEmail'] ?? j['email']),
       assignedMembers: _stringList(j['assignedMembers']),
       serviceType: _str(j['serviceType']),
       addons: _stringList(j['addons']),
       location: _str(j['location'] ?? j['address']),
+      propertyType: _str(j['propertyType']),
+      clientNature: _str(j['clientNature']),
+      securityPass: _str(j['securityPass']),
+      additionalServices: _str(j['additionalServices']),
       scheduledAt: _str(j['scheduledAt']) ?? _str(j['bookingDateTime']),
+      duration: _str(j['duration']),
       paymentAmount: _money(payment['amount'] ??
           payment['total'] ??
           payment['paid'] ??
@@ -151,12 +204,57 @@ class TeamScheduleJob {
           j['total']),
       paymentStatus: _str(payment['status'] ?? j['paymentStatus']),
       paymentMethod: _str(payment['method'] ?? j['paymentMethod']),
+      totalPayment: _money(j['totalPayment']),
+      advanceReceived: _money(j['advanceReceived']),
       invoiceItems: _invoiceItems(j['invoiceItems']),
-      notes: _str(j['notes'] ?? j['invoiceNotes'] ?? payment['notes']),
+      notes: _str(j['remarks'] ?? j['notes'] ?? j['invoiceNotes'] ??
+          payment['notes']),
       status: _str(j['status']),
       scheduleStatus: _str(j['scheduleStatus']),
     );
   }
+}
+
+/// Parse the CRM's FREE-TEXT job duration into whole minutes, defaulting to 60
+/// when the text is empty or can't be understood. Handles the shapes the CRM is
+/// known to emit:
+///   • "1:30"                → 90   (clock-style H:MM → hours×60 + minutes)
+///   • "1.5 hrs" / "2 hours" / "1 hr" → hours × 60
+///   • "90 min" / "90 mins"  → minutes
+///   • "1 hr 30 min"         → hours×60 + minutes
+///   • "90"                  → 90   (a bare number is minutes)
+/// Pure + total (never throws) so it's safe on the UI path and unit-testable.
+int parseDurationMinutes(String? raw) {
+  const fallback = 60;
+  final s = raw?.trim().toLowerCase();
+  if (s == null || s.isEmpty) return fallback;
+
+  // Clock-style "H:MM" → hours×60 + minutes.
+  final colon = RegExp(r'^(\d+):(\d{1,2})$').firstMatch(s);
+  if (colon != null) {
+    return int.parse(colon.group(1)!) * 60 + int.parse(colon.group(2)!);
+  }
+
+  // An hours component ("1.5 hrs", "2 hours", "1 hr") and/or a minutes component
+  // ("30 min", "90 mins") anywhere in the text — summed, so "1 hr 30 min" works.
+  final hours = RegExp(r'(\d+(?:\.\d+)?)\s*(?:hrs?|hours?)\b').firstMatch(s);
+  final mins = RegExp(r'(\d+)\s*(?:mins?|minutes?)\b').firstMatch(s);
+  if (hours != null || mins != null) {
+    var total = 0.0;
+    if (hours != null) total += double.parse(hours.group(1)!) * 60;
+    if (mins != null) total += double.parse(mins.group(1)!);
+    final rounded = total.round();
+    return rounded > 0 ? rounded : fallback;
+  }
+
+  // A bare number → minutes.
+  final bare = RegExp(r'^(\d+(?:\.\d+)?)$').firstMatch(s);
+  if (bare != null) {
+    final rounded = double.parse(bare.group(1)!).round();
+    return rounded > 0 ? rounded : fallback;
+  }
+
+  return fallback;
 }
 
 /// A nullable string that treats empty/whitespace as absent.

@@ -13,9 +13,15 @@ import 'package:microcare/src/features/technician/data/team_schedule_job.dart';
 import 'package:microcare/src/features/technician/data/technician_api.dart';
 import 'package:microcare/src/features/technician/data/technician_job.dart';
 import 'package:microcare/src/features/technician/technician.dart';
+import 'package:microcare/src/models/money.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/welcome_gate.dart';
+
+/// 09:00 on the test machine's local wall-clock, serialised as an ISO instant,
+/// so the derived close time lands at 11:00 local regardless of the host TZ.
+final String _localStartIso =
+    DateTime(2026, 12, 24, 9).toUtc().toIso8601String();
 
 const _sami = Technician(
   id: 'tech_1',
@@ -32,13 +38,24 @@ class _ScheduleTechApi implements TechnicianApi {
 
   TeamScheduleJob get _job => TeamScheduleJob(
         taskId: 'task_1',
+        jobNo: 'JOB-2026-001',
         teamName: 'Team A',
         customerName: 'Jane Doe',
         customerPhone: '0501234567',
         serviceType: 'Deep clean',
         addons: const ['Fridge'],
         location: 'Marina, Dubai',
-        scheduledAt: '2026-12-24T09:00:00.000Z',
+        propertyType: 'Villa',
+        clientNature: 'Residential',
+        securityPass: 'Gate code 4455',
+        additionalServices: 'Extra condenser clean',
+        notes: 'Call on arrival',
+        // 09:00 local start (TZ-independent via UTC round-trip) → close =
+        // 09:00 + 90 (duration) + 30 (travel) = 11:00 local.
+        scheduledAt: _localStartIso,
+        duration: '1:30',
+        totalPayment: Money.fromAed('350.00'),
+        advanceReceived: Money.fromAed('100.00'),
         assignedMembers: const ['Sami', 'Omar'],
         status: completed ? 'done' : 'scheduled',
         scheduleStatus: completed ? 'completed' : 'scheduled',
@@ -124,6 +141,18 @@ void main() {
     expect(find.text('Marina, Dubai'), findsOneWidget);
     expect(find.text('Sami, Omar'), findsOneWidget);
     expect(find.text('Mark done'), findsOneWidget);
+
+    // The newly-added CRM fields render.
+    expect(find.text('JOB-2026-001'), findsOneWidget);
+    expect(find.text('Villa'), findsOneWidget);
+    expect(find.text('Residential'), findsOneWidget);
+    expect(find.text('Gate code 4455'), findsOneWidget);
+    expect(find.text('Extra condenser clean'), findsOneWidget);
+    expect(find.text('Call on arrival'), findsOneWidget);
+    expect(find.text('350.00 AED'), findsOneWidget); // total
+    expect(find.text('100.00 AED'), findsOneWidget); // advance received
+    // Derived close time = start (09:00) + 90 + 30 = 11:00 local.
+    expect(find.text('11:00 (incl. 30 min travel)'), findsOneWidget);
 
     // Mark done → server called, list refreshed, button relabelled + disabled.
     await tester.tap(find.text('Mark done'));
