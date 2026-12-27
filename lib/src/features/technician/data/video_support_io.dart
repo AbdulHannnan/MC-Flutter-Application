@@ -1,5 +1,5 @@
-// lib/src/features/field_portal/video_support_io.dart — the NATIVE (Android/iOS)
-// implementation of the video shim (TEMPORARY — see FIELD_PORTAL_REMOVAL.md).
+// lib/src/features/technician/data/video_support_io.dart — the NATIVE (Android/iOS)
+// implementation of the video shim.
 //
 // Selected by the conditional export in `video_support.dart` wherever `dart:io` is
 // available. Owns every native-only dependency — video_thumbnail (on-device JPEG
@@ -14,7 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
 
-import '../../core/theme/colors.dart';
+import '../../../core/theme/colors.dart';
 
 /// Generate a JPEG thumbnail for the video at [path], or null if it can't be made
 /// (the caller then shows a generic video placeholder and still uploads the video).

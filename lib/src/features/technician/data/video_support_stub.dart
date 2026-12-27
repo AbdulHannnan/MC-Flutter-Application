@@ -1,9 +1,9 @@
-// lib/src/features/field_portal/video_support_stub.dart — the WEB fallback for the
-// native-only video shim (TEMPORARY — see FIELD_PORTAL_REMOVAL.md).
+// lib/src/features/technician/data/video_support_stub.dart — the WEB fallback for
+// the native-only video shim.
 //
-// On web the portal hides the "Add Video" action (the field portal targets native
-// only), so these are never reached — they exist solely so the web build compiles
-// without pulling in `dart:io`, video_player, chewie or video_thumbnail.
+// On web the "Add Video" action is hidden (video capture targets native only), so
+// these are never reached — they exist solely so the web build compiles without
+// pulling in `dart:io`, video_player, chewie or video_thumbnail.
 
 import 'dart:typed_data';
 

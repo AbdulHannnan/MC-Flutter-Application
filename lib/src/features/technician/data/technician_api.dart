@@ -13,6 +13,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http_parser/http_parser.dart';
 
+import 'completion_media.dart';
 import 'supabase_technician_api.dart';
 import 'team_schedule_job.dart';
 import 'technician.dart';
@@ -43,26 +44,39 @@ enum PaymentCollection {
 }
 
 /// The data the technician fills in when completing a scheduled CRM job: free-text
-/// [remarks] and [clientNature], plus the required [paymentCollection] method.
-/// Serialised as the PATCH body of the "complete" call; the CRM stores it and
-/// shows it under the job on the salesperson's view.
+/// [remarks] and [clientNature], the required [paymentCollection] method, and the
+/// already-uploaded before/after media ([beforePhotos] / [afterPhotos]). Serialised
+/// as the PATCH body of the "complete" call; the CRM stores it and shows it under
+/// the job on the salesperson's view.
 class JobCompletion {
   final String? remarks;
   final String? clientNature;
   final PaymentCollection paymentCollection;
 
+  /// Before/after media entries ({ key, mediaType, thumbnailKey?, durationSeconds,
+  /// sizeBytes }) for items already uploaded to Storage under this job's taskId.
+  final List<CompletionMediaEntry> beforePhotos;
+  final List<CompletionMediaEntry> afterPhotos;
+
   const JobCompletion({
     this.remarks,
     this.clientNature,
     required this.paymentCollection,
+    this.beforePhotos = const [],
+    this.afterPhotos = const [],
   });
 
-  /// Only the filled fields are sent; the payment method is always present.
+  /// Only the filled fields are sent; the payment method is always present, and the
+  /// media arrays only when non-empty.
   Map<String, dynamic> toJson() => {
         if (remarks != null && remarks!.isNotEmpty) 'remarks': remarks,
         if (clientNature != null && clientNature!.isNotEmpty)
           'clientNature': clientNature,
         'paymentCollection': paymentCollection.code,
+        if (beforePhotos.isNotEmpty)
+          'beforePhotos': [for (final m in beforePhotos) m.toJson()],
+        if (afterPhotos.isNotEmpty)
+          'afterPhotos': [for (final m in afterPhotos) m.toJson()],
       };
 }
 

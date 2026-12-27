@@ -4,8 +4,7 @@
 // Reads GET /technician/schedule (via [technicianScheduleProvider]) and lays the
 // visits out grouped by day. Tapping a job opens its full CRM detail (where the
 // "mark done" action lives). Pull-to-refresh re-fetches; loading / error / empty
-// are handled inline. The Field Job Portal (a temporary feature) is reachable
-// from the app-bar action here.
+// are handled inline.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,13 +36,6 @@ class TechnicianScheduleScreen extends ConsumerWidget {
           ],
         ),
         actions: [
-          // TEMPORARY — Field Job Portal entry (see FIELD_PORTAL_REMOVAL.md).
-          // Remove this IconButton at teardown.
-          IconButton(
-            tooltip: 'Field Job Portal',
-            icon: const Icon(Icons.assignment_outlined),
-            onPressed: () => context.push(AppRoutes.fieldPortal),
-          ),
           TextButton(
             onPressed: () =>
                 ref.read(technicianSessionProvider.notifier).logout(),

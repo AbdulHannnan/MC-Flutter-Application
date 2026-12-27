@@ -8,17 +8,23 @@
 // done action is display-only. In-flight / success / error are surfaced here
 // (button spinner + SnackBar); a server rejection propagates as [ApiException].
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../core/format/date_time.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../models/money.dart';
+import '../data/completion_media.dart';
+import '../data/completion_media_api.dart';
 import '../data/team_schedule_job.dart';
 import '../data/technician_api.dart';
+import '../data/video_support.dart';
 import '../jobs_providers.dart';
+import '../widgets/completion_media_pickers.dart';
 
 class TechnicianScheduleDetailScreen extends ConsumerStatefulWidget {
   const TechnicianScheduleDetailScreen({super.key, required this.taskId});
@@ -41,8 +47,10 @@ class _TechnicianScheduleDetailScreenState
     final job = jobs == null ? null : _find(jobs, widget.taskId);
     final completion = await showDialog<JobCompletion>(
       context: context,
-      builder: (_) =>
-          _CompleteJobDialog(initialClientNature: job?.clientNature),
+      builder: (_) => _CompleteJobDialog(
+        taskId: widget.taskId,
+        initialClientNature: job?.clientNature,
+      ),
     );
     // Dialog dismissed / cancelled → nothing to do.
     if (completion == null || !mounted) return;
@@ -150,23 +158,37 @@ class _MarkDoneBar extends StatelessWidget {
 }
 
 /// The "complete job" form shown when the technician taps Mark done. Collects
-/// free-text remarks + client nature and the (required) payment-collection
-/// method, and pops a [JobCompletion] on submit (null when cancelled).
-class _CompleteJobDialog extends StatefulWidget {
-  const _CompleteJobDialog({this.initialClientNature});
+/// free-text remarks + client nature, the (required) payment-collection method, and
+/// optional before/after media (images + videos). Each media item uploads straight
+/// to Storage (under this job's [taskId]) as soon as it is picked; completion is
+/// blocked until every pick has finished. Pops a [JobCompletion] — carrying the
+/// uploaded media entries — on submit (null when cancelled).
+class _CompleteJobDialog extends ConsumerStatefulWidget {
+  const _CompleteJobDialog({required this.taskId, this.initialClientNature});
+
+  /// The CRM task id the media uploads + the complete call are addressed to.
+  final String taskId;
 
   /// Pre-fills the client-nature field from the job's existing value, if any.
   final String? initialClientNature;
 
   @override
-  State<_CompleteJobDialog> createState() => _CompleteJobDialogState();
+  ConsumerState<_CompleteJobDialog> createState() => _CompleteJobDialogState();
 }
 
-class _CompleteJobDialogState extends State<_CompleteJobDialog> {
+class _CompleteJobDialogState extends ConsumerState<_CompleteJobDialog> {
+  final ImagePicker _picker = ImagePicker();
   late final TextEditingController _remarks;
   late final TextEditingController _clientNature;
   PaymentCollection? _payment;
   bool _showPaymentError = false;
+  String? _mediaError;
+
+  final List<CompletionMedia> _before = [];
+  final List<CompletionMedia> _after = [];
+
+  // At most 10 items (photos + videos combined) per kind.
+  static const int _maxPerKind = 10;
 
   @override
   void initState() {
@@ -183,19 +205,188 @@ class _CompleteJobDialogState extends State<_CompleteJobDialog> {
     super.dispose();
   }
 
+  List<CompletionMedia> _listFor(MediaSlot slot) =>
+      slot == MediaSlot.before ? _before : _after;
+
+  // ── Picking ────────────────────────────────────────────────────────────────
+
+  Future<void> _pickPhotos(MediaSlot slot) async {
+    final list = _listFor(slot);
+    final remaining = _maxPerKind - list.length;
+    if (remaining <= 0) {
+      _toast('You can attach up to $_maxPerKind ${slot.label} items.');
+      return;
+    }
+    final picked = await _picker.pickMultiImage(imageQuality: 70, maxWidth: 1600);
+    if (picked.isEmpty) return;
+
+    for (final x in picked.take(remaining)) {
+      final bytes = await x.readAsBytes();
+      final contentType = _imageContentType(x);
+      final item = CompletionImage(
+        bytes: bytes,
+        filename: x.name,
+        contentType: contentType,
+        ext: _imageExt(x.name, contentType),
+      );
+      list.add(item);
+      _upload(slot, item); // fire-and-forget; updates state as it goes
+    }
+    if (picked.length > remaining) {
+      _toast('Only $_maxPerKind ${slot.label} items allowed; extras were skipped.');
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _pickVideo(MediaSlot slot) async {
+    if (kIsWeb) return; // The Add Video action is hidden on web; guard anyway.
+    final list = _listFor(slot);
+    if (list.length >= _maxPerKind) {
+      _toast('You can attach up to $_maxPerKind ${slot.label} items.');
+      return;
+    }
+
+    final XFile? picked = await _picker.pickVideo(
+      source: ImageSource.gallery,
+      maxDuration: const Duration(seconds: kMaxVideoDurationSeconds),
+    );
+    if (picked == null) return;
+
+    // Validate type / size / duration — skip (don't crash) on any violation.
+    final ext = fileExtension(picked.name);
+    final contentType = kAllowedVideoTypes[ext];
+    if (contentType == null) {
+      _toast('Only MP4, MOV or WebM videos are allowed.');
+      return;
+    }
+    final size = await picked.length();
+    if (size > kMaxVideoBytes) {
+      _toast('That video is over 100 MB and was skipped.');
+      return;
+    }
+    final duration = await probeVideoDuration(picked.path);
+    if (duration == null) {
+      _toast("Couldn't read that video. Please try another.");
+      return;
+    }
+    if (duration.inSeconds > kMaxVideoDurationSeconds) {
+      _toast('Videos must be ${kMaxVideoDurationSeconds}s or shorter; that one was skipped.');
+      return;
+    }
+
+    final thumb = await generateVideoThumbnail(picked.path);
+    final video = CompletionVideo(
+      file: picked,
+      thumbnailBytes: thumb,
+      durationSeconds: duration.inSeconds,
+      sizeBytes: size,
+      contentType: contentType,
+      ext: ext,
+    );
+    if (!mounted) return;
+    setState(() => list.add(video));
+    _upload(slot, video);
+  }
+
+  /// Upload one item straight to Storage, tracking progress + state on it so the
+  /// grid can show a ring and offer retry. Never throws (failures land as a `failed`
+  /// state, not a stuck spinner).
+  Future<void> _upload(MediaSlot slot, CompletionMedia item) async {
+    setState(() {
+      item.state = MediaUploadState.uploading;
+      item.progress = 0;
+      _mediaError = null;
+    });
+    try {
+      final entry = await ref.read(completionMediaApiProvider).upload(
+            taskId: widget.taskId,
+            phase: slot.label,
+            item: item,
+            onProgress: (sent, total) {
+              if (total > 0 && mounted) {
+                setState(() => item.progress = sent / total);
+              }
+            },
+          );
+      if (!mounted) return;
+      setState(() {
+        item.key = entry.key;
+        item.thumbnailKey = entry.thumbnailKey;
+        item.progress = 1;
+        item.state = MediaUploadState.done;
+      });
+    } catch (_) {
+      if (mounted) setState(() => item.state = MediaUploadState.failed);
+    }
+  }
+
+  Future<void> _play(CompletionVideo v) async {
+    if (kIsWeb) return;
+    await playVideoDialog(context, v.file.path);
+  }
+
+  void _remove(MediaSlot slot, int index) {
+    setState(() => _listFor(slot).removeAt(index));
+  }
+
   void _submit() {
     final payment = _payment;
+    final all = [..._before, ..._after];
+
     if (payment == null) {
       setState(() => _showPaymentError = true);
       return;
     }
+    // Media must have finished uploading before we can reference the keys.
+    if (all.any((m) => m.state == MediaUploadState.uploading)) {
+      setState(() => _mediaError = 'Please wait for media to finish uploading.');
+      return;
+    }
+    if (all.any((m) => m.state == MediaUploadState.failed)) {
+      setState(() => _mediaError =
+          'Some media didn’t upload. Retry or remove it before completing.');
+      return;
+    }
+
     Navigator.of(context).pop(
       JobCompletion(
         remarks: _remarks.text.trim(),
         clientNature: _clientNature.text.trim(),
         paymentCollection: payment,
+        beforePhotos: [for (final m in _before) m.toEntry()],
+        afterPhotos: [for (final m in _after) m.toEntry()],
       ),
     );
+  }
+
+  void _toast(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  static String _imageContentType(XFile x) {
+    final mime = x.mimeType;
+    if (mime != null && mime.startsWith('image/')) return mime;
+    final name = x.name.toLowerCase();
+    if (name.endsWith('.png')) return 'image/png';
+    if (name.endsWith('.webp')) return 'image/webp';
+    if (name.endsWith('.heic')) return 'image/heic';
+    if (name.endsWith('.heif')) return 'image/heif';
+    return 'image/jpeg';
+  }
+
+  static String _imageExt(String name, String contentType) {
+    final ext = fileExtension(name);
+    if (ext.isNotEmpty) return ext;
+    return switch (contentType) {
+      'image/png' => 'png',
+      'image/webp' => 'webp',
+      'image/heic' => 'heic',
+      'image/heif' => 'heif',
+      _ => 'jpg',
+    };
   }
 
   @override
@@ -238,6 +429,32 @@ class _CompleteJobDialogState extends State<_CompleteJobDialog> {
               if (_showPaymentError) ...[
                 const SizedBox(height: AppSpacing.xs),
                 const AppText('Choose how payment was collected.',
+                    variant: AppTextVariant.caption,
+                    color: AppTextColor.danger),
+              ],
+              const SizedBox(height: AppSpacing.lg),
+              CompletionMediaPicker(
+                slot: MediaSlot.before,
+                media: _before,
+                onAddPhoto: () => _pickPhotos(MediaSlot.before),
+                onAddVideo: () => _pickVideo(MediaSlot.before),
+                onRemove: (i) => _remove(MediaSlot.before, i),
+                onRetry: (m) => _upload(MediaSlot.before, m),
+                onPlay: _play,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              CompletionMediaPicker(
+                slot: MediaSlot.after,
+                media: _after,
+                onAddPhoto: () => _pickPhotos(MediaSlot.after),
+                onAddVideo: () => _pickVideo(MediaSlot.after),
+                onRemove: (i) => _remove(MediaSlot.after, i),
+                onRetry: (m) => _upload(MediaSlot.after, m),
+                onPlay: _play,
+              ),
+              if (_mediaError != null) ...[
+                const SizedBox(height: AppSpacing.xs),
+                AppText(_mediaError!,
                     variant: AppTextVariant.caption,
                     color: AppTextColor.danger),
               ],
