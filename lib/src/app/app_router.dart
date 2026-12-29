@@ -44,6 +44,7 @@ import '../features/services/screens/search_screen.dart';
 import '../features/services/screens/service_detail_screen.dart';
 import '../features/technician/screens/technician_job_detail_screen.dart';
 import '../features/technician/screens/technician_login_screen.dart';
+import '../features/technician/screens/technician_profile_screen.dart';
 import '../features/technician/screens/technician_schedule_detail_screen.dart';
 import '../features/technician/screens/technician_schedule_screen.dart';
 import '../features/technician/technician.dart';
@@ -114,6 +115,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.technicianHome,
         builder: (context, state) => const TechnicianScheduleScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.technicianProfile,
+        builder: (context, state) => const TechnicianProfileScreen(),
       ),
       GoRoute(
         path: AppRoutes.technicianScheduleJob,

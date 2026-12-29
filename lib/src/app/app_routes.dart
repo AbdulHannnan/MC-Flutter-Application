@@ -26,6 +26,10 @@ class AppRoutes {
   static const String technicianLogin = '/technician/login';
   static const String technicianHome = '/technician';
 
+  /// The signed-in technician's own profile (view + edit). Reached from the
+  /// schedule screen's app-bar avatar action.
+  static const String technicianProfile = '/technician/profile';
+
   /// The CRM scheduled-job detail — `:taskId` is the schedule row's task id.
   /// Build with [technicianScheduleJobOf]. Opened by tapping a job on the
   /// technician's main schedule list.

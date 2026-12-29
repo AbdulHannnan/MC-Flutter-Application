@@ -36,6 +36,12 @@ class TechnicianScheduleScreen extends ConsumerWidget {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Profile',
+            icon: const Icon(Icons.account_circle_outlined,
+                color: AppColors.primary),
+            onPressed: () => context.push(AppRoutes.technicianProfile),
+          ),
           TextButton(
             onPressed: () =>
                 ref.read(technicianSessionProvider.notifier).logout(),

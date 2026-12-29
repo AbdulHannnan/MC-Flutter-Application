@@ -61,6 +61,17 @@ class TechnicianSessionController extends AsyncNotifier<Technician?> {
     return result.technician;
   }
 
+  /// Replace the cached technician profile after an in-app edit (e.g. the profile
+  /// screen's save), keeping the live session and the secure cache in sync so the
+  /// rest of the app — and the next cold-start restore — shows the latest. Leaves
+  /// the token untouched; a no-op if somehow signed out.
+  Future<void> cacheProfile(Technician technician) async {
+    final token = await _store.readToken();
+    if (token == null || token.isEmpty) return;
+    await _store.save(token: token, technician: technician);
+    state = AsyncData(technician);
+  }
+
   /// End the technician session: wipe the stored token + profile.
   Future<void> logout() async {
     await _store.clear();
