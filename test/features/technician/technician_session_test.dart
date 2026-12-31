@@ -49,6 +49,9 @@ class _FakeTechApi implements TechnicianApi {
 
   @override
   Future<void> completeScheduledJob(String taskId, JobCompletion completion) async {}
+  @override
+  Future<SecurityPass> securityPass(String taskId) async =>
+      const SecurityPass();
 
   @override
   Future<TechnicianJob> job(String id) async => throw UnimplementedError();

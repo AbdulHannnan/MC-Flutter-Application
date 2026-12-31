@@ -45,6 +45,16 @@ final technicianScheduleProvider =
   retry: technicianJobsRetry,
 );
 
+/// A scheduled job's security/access pass (flag + short-lived viewable image/PDF
+/// URLs), fetched on demand by its CRM taskId. Only read when the job actually has
+/// a pass ([TeamScheduleJob.hasSecurityPass]); autoDispose so a revisit refetches
+/// fresh (the signed URLs are short-lived).
+final securityPassProvider =
+    FutureProvider.autoDispose.family<SecurityPass, String>(
+  (ref, taskId) => ref.watch(technicianApiProvider).securityPass(taskId),
+  retry: technicianJobsRetry,
+);
+
 /// One job's full detail by id. (Key: `['job', id]`.)
 final technicianJobProvider =
     FutureProvider.autoDispose.family<TechnicianJob, String>(

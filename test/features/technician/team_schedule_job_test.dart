@@ -101,10 +101,34 @@ void main() {
       expect(job.propertyType, isNull);
       expect(job.clientNature, isNull);
       expect(job.securityPass, isNull);
+      expect(job.securityPassPdfKey, isNull);
+      expect(job.securityPassImageKey, isNull);
       expect(job.additionalServices, isNull);
       expect(job.totalPayment, isNull);
       expect(job.advanceReceived, isNull);
       expect(job.durationMinutes, 60); // default
+    });
+  });
+
+  group('hasSecurityPass', () {
+    TeamScheduleJob job(Map<String, dynamic> extra) =>
+        TeamScheduleJob.fromJson({'taskId': 't', ...extra});
+
+    test('affirmative flag or any non-negative free text ⇒ true', () {
+      expect(job({'securityPass': 'Yes'}).hasSecurityPass, isTrue);
+      expect(job({'securityPass': 'Gate code 4455'}).hasSecurityPass, isTrue);
+    });
+
+    test('a document key signals a pass even without the flag', () {
+      expect(job({'securityPassPdfKey': 'passes/t.pdf'}).hasSecurityPass, isTrue);
+      expect(
+          job({'securityPassImageKey': 'passes/t.jpg'}).hasSecurityPass, isTrue);
+    });
+
+    test('absent / negative flag with no keys ⇒ false', () {
+      expect(job(const {}).hasSecurityPass, isFalse);
+      expect(job({'securityPass': 'No'}).hasSecurityPass, isFalse);
+      expect(job({'securityPass': 'none'}).hasSecurityPass, isFalse);
     });
   });
 }

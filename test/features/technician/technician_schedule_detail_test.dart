@@ -80,6 +80,9 @@ class _ScheduleTechApi implements TechnicianApi {
 
   // ── Unused by this screen ──
   @override
+  Future<SecurityPass> securityPass(String taskId) async =>
+      const SecurityPass();
+  @override
   Future<TechnicianLoginResult> login({
     required String username,
     required String password,

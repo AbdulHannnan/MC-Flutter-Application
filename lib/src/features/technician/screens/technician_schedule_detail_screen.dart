@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/format/date_time.dart';
 import '../../../core/network/api_exception.dart';
@@ -616,11 +617,7 @@ class _JobDetail extends StatelessWidget {
             title: 'Client nature',
             child: AppText(job.clientNature!),
           ),
-        if (job.securityPass != null)
-          _Section(
-            title: 'Security pass',
-            child: AppText(job.securityPass!),
-          ),
+        if (job.hasSecurityPass) _SecurityPassSection(job: job),
         if (job.additionalServices != null)
           _Section(
             title: 'Additional services',
@@ -755,6 +752,201 @@ class _StatusChip extends StatelessWidget {
           color: AppColors.primary,
           fontWeight: FontWeight.w600,
         ),
+      ),
+    );
+  }
+}
+
+/// The job's security/access pass. Always shows the CRM flag text (e.g. "Yes");
+/// when the job has a pass it also fetches [securityPassProvider] for this task
+/// and shows the uploaded image (tap → full view) and a "View PDF" button.
+/// Loading, failure and an absent document are all handled gracefully.
+class _SecurityPassSection extends ConsumerWidget {
+  const _SecurityPassSection({required this.job});
+
+  final TeamScheduleJob job;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final taskId = job.taskId;
+    return _Section(
+      title: 'Security pass',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (job.securityPass != null) AppText(job.securityPass!),
+          // Without a taskId we can't fetch the document; the flag above stands.
+          if (taskId != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            ref.watch(securityPassProvider(taskId)).when(
+                  skipLoadingOnReload: true,
+                  loading: () => const _PassLoading(),
+                  error: (_, _) => const AppText(
+                    "Couldn't load the security pass.",
+                    color: AppTextColor.muted,
+                  ),
+                  data: (pass) => _PassMedia(pass: pass),
+                ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A compact spinner while the pass document is being fetched.
+class _PassLoading extends StatelessWidget {
+  const _PassLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Row(
+      children: [
+        SizedBox(
+          width: 16,
+          height: 16,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+        SizedBox(width: AppSpacing.sm),
+        AppText('Loading pass…', color: AppTextColor.muted),
+      ],
+    );
+  }
+}
+
+/// The fetched pass document: a tappable image thumbnail and/or a "View PDF"
+/// button. Either may be absent; when both are, a neutral note is shown.
+class _PassMedia extends StatelessWidget {
+  const _PassMedia({required this.pass});
+
+  final SecurityPass pass;
+
+  @override
+  Widget build(BuildContext context) {
+    if (pass.isEmpty) {
+      return const AppText('No pass document attached.',
+          color: AppTextColor.muted);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (pass.hasImage) ...[
+          _PassImageThumb(url: pass.imageUrl!),
+          if (pass.hasPdf) const SizedBox(height: AppSpacing.sm),
+        ],
+        if (pass.hasPdf)
+          AppButton(
+            label: 'View PDF',
+            variant: AppButtonVariant.outline,
+            size: AppButtonSize.sm,
+            onPressed: () => _openPdf(context, pass.pdfUrl!),
+          ),
+      ],
+    );
+  }
+
+  /// Open the PDF in the device's browser / PDF viewer. A failure (no handler,
+  /// bad URL) surfaces as a SnackBar rather than throwing.
+  Future<void> _openPdf(BuildContext context, String url) async {
+    var ok = false;
+    final uri = Uri.tryParse(url);
+    if (uri != null) {
+      try {
+        ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } catch (_) {
+        ok = false;
+      }
+    }
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Could not open the PDF.')));
+    }
+  }
+}
+
+/// A bordered image thumbnail of the pass; tap to open the full-screen viewer.
+class _PassImageThumb extends StatelessWidget {
+  const _PassImageThumb({required this.url});
+
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () => showDialog<void>(
+        context: context,
+        barrierColor: Colors.black87,
+        builder: (_) => _PassImageFullView(url: url),
+      ),
+      borderRadius: BorderRadius.circular(AppRadii.md),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 260, maxHeight: 180),
+          child: Image.network(
+            url,
+            fit: BoxFit.cover,
+            loadingBuilder: (context, child, progress) => progress == null
+                ? child
+                : const SizedBox(
+                    width: 120,
+                    height: 120,
+                    child: Center(
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+            errorBuilder: (_, _, _) => Container(
+              width: 120,
+              height: 120,
+              color: AppColors.surfaceAlt,
+              alignment: Alignment.center,
+              child: const Icon(Icons.broken_image_outlined,
+                  color: AppColors.textSubtle),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A pinch-to-zoom full-screen view of the pass image, over a dark barrier.
+class _PassImageFullView extends StatelessWidget {
+  const _PassImageFullView({required this.url});
+
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.all(AppSpacing.lg),
+      child: Stack(
+        children: [
+          InteractiveViewer(
+            minScale: 0.5,
+            maxScale: 4,
+            child: Center(
+              child: Image.network(
+                url,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => const Text(
+                  "Couldn't load the image.",
+                  style: TextStyle(color: Colors.white),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 0,
+            right: 0,
+            child: IconButton(
+              icon: const Icon(Icons.close, color: Colors.white),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ),
+        ],
       ),
     );
   }

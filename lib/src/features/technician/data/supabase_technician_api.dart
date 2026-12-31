@@ -79,6 +79,15 @@ class SupabaseTechnicianApi implements TechnicianApi {
   }
 
   @override
+  Future<SecurityPass> securityPass(String taskId) async {
+    final data = await _client.get<Map<String, dynamic>>(
+      '/technician/schedule/$taskId/security-pass',
+      headers: _gatewayHeaders,
+    );
+    return parseSecurityPass(data);
+  }
+
+  @override
   Future<void> completeScheduledJob(
     String taskId,
     JobCompletion completion,

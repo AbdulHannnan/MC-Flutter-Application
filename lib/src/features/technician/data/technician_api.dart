@@ -26,6 +26,24 @@ class TechnicianLoginResult {
   const TechnicianLoginResult({required this.token, required this.technician});
 }
 
+/// A job's building/security access pass, fetched on demand from
+/// GET /technician/schedule/:taskId/security-pass. [securityPass] echoes the
+/// CRM flag ("Yes"/free text); [imageUrl] / [pdfUrl] are short-lived viewable
+/// URLs for the uploaded document, either of which may be absent.
+class SecurityPass {
+  final String? securityPass;
+  final String? imageUrl;
+  final String? pdfUrl;
+
+  const SecurityPass({this.securityPass, this.imageUrl, this.pdfUrl});
+
+  bool get hasImage => imageUrl != null && imageUrl!.isNotEmpty;
+  bool get hasPdf => pdfUrl != null && pdfUrl!.isNotEmpty;
+
+  /// True when there is nothing viewable to show (neither an image nor a PDF).
+  bool get isEmpty => !hasImage && !hasPdf;
+}
+
 /// How the technician collected payment on the visit, chosen when marking a job
 /// done. The [code] is the stable wire value sent to the CRM; [label] is the
 /// human text shown in the picker.
@@ -139,6 +157,11 @@ abstract interface class TechnicianApi {
     required DateTime to,
   });
 
+  /// The security/access pass for a scheduled CRM job
+  /// (GET /technician/schedule/:taskId/security-pass) — the flag plus short-lived
+  /// viewable image/PDF URLs. Either URL may be absent. Throws [ApiException].
+  Future<SecurityPass> securityPass(String taskId);
+
   /// Mark a scheduled CRM job done (PATCH /technician/schedule/:taskId/complete):
   /// CRM status → done, calendar → completed. The only write the schedule exposes.
   /// [completion] carries the remarks / client nature / payment-collection method
@@ -188,6 +211,21 @@ Map<String, dynamic> scheduleQuery(DateTime from, DateTime to) => {
       'from': from.toUtc().toIso8601String(),
       'to': to.toUtc().toIso8601String(),
     };
+
+/// Parse a security-pass response body (`{ securityPass, pdfUrl, imageUrl }`) —
+/// shared by both backends. Empty strings normalise to null.
+SecurityPass parseSecurityPass(Map<String, dynamic> data) {
+  String? s(dynamic v) {
+    final str = v?.toString().trim() ?? '';
+    return str.isEmpty ? null : str;
+  }
+
+  return SecurityPass(
+    securityPass: s(data['securityPass']),
+    imageUrl: s(data['imageUrl']),
+    pdfUrl: s(data['pdfUrl']),
+  );
+}
 
 /// Parse a login response body (`{ token, technician }`) — shared by both backends.
 TechnicianLoginResult parseLoginResult(Map<String, dynamic> data) =>

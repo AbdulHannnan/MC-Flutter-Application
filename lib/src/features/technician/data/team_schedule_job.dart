@@ -71,8 +71,16 @@ class TeamScheduleJob {
   /// The nature of the client (e.g. "Residential", "Commercial"), raw CRM value.
   final String? clientNature;
 
-  /// Building/security access pass info the technician needs, when present.
+  /// Building/security access pass info the technician needs, when present. On
+  /// the current CRM this reads "Yes"/"No"; older rows carry free text.
   final String? securityPass;
+
+  /// Storage keys for the uploaded security-pass document, when a pass exists.
+  /// Their presence alone signals a pass (the [securityPass] flag may just read
+  /// "Yes"); the viewable URLs are fetched on demand from the security-pass
+  /// endpoint, not carried on the schedule row.
+  final String? securityPassPdfKey;
+  final String? securityPassImageKey;
 
   /// Free-text "additional services" requested on the job, when present.
   final String? additionalServices;
@@ -122,6 +130,8 @@ class TeamScheduleJob {
     this.propertyType,
     this.clientNature,
     this.securityPass,
+    this.securityPassPdfKey,
+    this.securityPassImageKey,
     this.additionalServices,
     this.scheduledAt,
     this.duration,
@@ -141,6 +151,16 @@ class TeamScheduleJob {
   String? get localDay => scheduledAt == null || scheduledAt!.isEmpty
       ? null
       : toLocalIsoDate(scheduledAt!);
+
+  /// Whether this job has a security pass worth surfacing — either an uploaded
+  /// document (the keys are present) or an affirmative [securityPass] flag
+  /// ("Yes", or any non-negative free text). "No"/blank ⇒ no pass.
+  bool get hasSecurityPass {
+    if (securityPassPdfKey != null || securityPassImageKey != null) return true;
+    final s = securityPass?.toLowerCase().trim();
+    if (s == null || s.isEmpty) return false;
+    return s != 'no' && s != 'none' && s != 'false' && s != 'n' && s != '0';
+  }
 
   /// A service label with a neutral fallback.
   String get serviceLabel =>
@@ -194,6 +214,8 @@ class TeamScheduleJob {
       propertyType: _str(j['propertyType']),
       clientNature: _str(j['clientNature']),
       securityPass: _str(j['securityPass']),
+      securityPassPdfKey: _str(j['securityPassPdfKey']),
+      securityPassImageKey: _str(j['securityPassImageKey']),
       additionalServices: _str(j['additionalServices']),
       scheduledAt: _str(j['scheduledAt']) ?? _str(j['bookingDateTime']),
       duration: _str(j['duration']),

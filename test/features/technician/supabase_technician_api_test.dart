@@ -253,6 +253,42 @@ void main() {
     });
   });
 
+  test('securityPass GETs /security-pass and parses the flag + urls', () async {
+    final adapter = _FakeAdapter((o) => _json({
+          'data': {
+            'securityPass': 'Yes',
+            'pdfUrl': 'https://signed/pass.pdf',
+            'imageUrl': 'https://signed/pass.jpg',
+          },
+        }));
+    final pass = await _api(adapter, token: 'jwt.sami').securityPass('task_1');
+
+    final req = adapter.lastRequest!;
+    expect(req.method, 'GET');
+    expect(req.uri.path,
+        '/functions/v1/technician/schedule/task_1/security-pass');
+    expect(req.headers.containsKey('apikey'), isTrue);
+    expect(req.headers['Authorization'], 'Bearer jwt.sami');
+    expect(pass.securityPass, 'Yes');
+    expect(pass.imageUrl, 'https://signed/pass.jpg');
+    expect(pass.pdfUrl, 'https://signed/pass.pdf');
+    expect(pass.hasImage, isTrue);
+    expect(pass.hasPdf, isTrue);
+    expect(pass.isEmpty, isFalse);
+  });
+
+  test('securityPass treats empty urls as absent (nothing to view)', () async {
+    final adapter = _FakeAdapter((o) => _json({
+          'data': {'securityPass': 'Yes', 'pdfUrl': '', 'imageUrl': ''},
+        }));
+    final pass = await _api(adapter, token: 'jwt.sami').securityPass('task_1');
+
+    expect(pass.securityPass, 'Yes');
+    expect(pass.imageUrl, isNull);
+    expect(pass.pdfUrl, isNull);
+    expect(pass.isEmpty, isTrue);
+  });
+
   test('job GETs /technician/jobs/:id and parses the detail', () async {
     final adapter = _FakeAdapter((o) => _json({
           'data': {
