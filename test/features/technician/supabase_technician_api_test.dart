@@ -235,7 +235,6 @@ void main() {
     await _api(adapter, token: 'jwt.sami').completeScheduledJob(
       'task_1',
       const JobCompletion(
-        remarks: 'All good',
         clientNature: 'Residential',
         paymentCollection: PaymentCollection.pos,
       ),
@@ -246,8 +245,8 @@ void main() {
     expect(req.uri.path, '/functions/v1/technician/schedule/task_1/complete');
     expect(req.headers.containsKey('apikey'), isTrue);
     expect(req.headers['Authorization'], 'Bearer jwt.sami');
+    // Remarks now come from Sales, so they are no longer part of the body.
     expect(req.data, {
-      'remarks': 'All good',
       'clientNature': 'Residential',
       'paymentCollection': 'pos', // the stable wire code
     });

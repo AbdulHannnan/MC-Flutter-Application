@@ -174,10 +174,10 @@ void main() {
     expect(find.text('Choose how payment was collected.'), findsOneWidget);
     expect(api.completeCalls, 0);
 
-    // Fill remarks, pick a payment method, then complete.
-    await tester.enterText(
-        find.widgetWithText(AppTextField, 'Anything to note for the office'),
-        'Done and dusted');
+    // Pick a payment method, then complete. (Remarks now come from Sales, so
+    // there is no remarks input to fill.)
+    expect(find.widgetWithText(AppTextField, 'Anything to note for the office'),
+        findsNothing);
     await tester.tap(find.byType(DropdownButton<PaymentCollection>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('POS Machine').last);
@@ -188,7 +188,6 @@ void main() {
     // Server called with the collected completion; list refreshed; button
     // relabelled + disabled.
     expect(api.completeCalls, 1);
-    expect(api.lastCompletion!.remarks, 'Done and dusted');
     expect(api.lastCompletion!.clientNature, 'Residential'); // prefilled
     expect(api.lastCompletion!.paymentCollection, PaymentCollection.pos);
     expect(find.text('Job marked done.'), findsOneWidget); // snackbar

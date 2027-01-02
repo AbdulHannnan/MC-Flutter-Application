@@ -43,8 +43,8 @@ class _TechnicianScheduleDetailScreenState
   bool _submitting = false;
 
   Future<void> _markDone() async {
-    // Collect the completion details (remarks, client nature, payment method)
-    // before marking done — these are sent to the CRM for the salesperson.
+    // Collect the completion details (client nature, payment method) before
+    // marking done — these are sent to the CRM for the salesperson.
     final jobs = ref.read(technicianScheduleProvider).asData?.value;
     final job = jobs == null ? null : _find(jobs, widget.taskId);
     final completion = await showDialog<JobCompletion>(
@@ -160,7 +160,7 @@ class _MarkDoneBar extends StatelessWidget {
 }
 
 /// The "complete job" form shown when the technician taps Mark done. Collects
-/// free-text remarks + client nature, the (required) payment-collection method, and
+/// the client nature, the (required) payment-collection method, and
 /// optional before/after media (images + videos). Each media item uploads straight
 /// to Storage (under this job's [taskId]) as soon as it is picked; completion is
 /// blocked until every pick has finished. Pops a [JobCompletion] — carrying the
@@ -180,7 +180,6 @@ class _CompleteJobDialog extends ConsumerStatefulWidget {
 
 class _CompleteJobDialogState extends ConsumerState<_CompleteJobDialog> {
   final ImagePicker _picker = ImagePicker();
-  late final TextEditingController _remarks;
   late final TextEditingController _clientNature;
   PaymentCollection? _payment;
   bool _showPaymentError = false;
@@ -195,14 +194,12 @@ class _CompleteJobDialogState extends ConsumerState<_CompleteJobDialog> {
   @override
   void initState() {
     super.initState();
-    _remarks = TextEditingController();
     _clientNature =
         TextEditingController(text: widget.initialClientNature ?? '');
   }
 
   @override
   void dispose() {
-    _remarks.dispose();
     _clientNature.dispose();
     super.dispose();
   }
@@ -352,7 +349,6 @@ class _CompleteJobDialogState extends ConsumerState<_CompleteJobDialog> {
 
     Navigator.of(context).pop(
       JobCompletion(
-        remarks: _remarks.text.trim(),
         clientNature: _clientNature.text.trim(),
         paymentCollection: payment,
         beforePhotos: [for (final m in _before) m.toEntry()],
@@ -403,13 +399,6 @@ class _CompleteJobDialogState extends ConsumerState<_CompleteJobDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AppTextField(
-                label: 'Remarks',
-                controller: _remarks,
-                hintText: 'Anything to note for the office',
-                textCapitalization: TextCapitalization.sentences,
-              ),
-              const SizedBox(height: AppSpacing.lg),
               AppTextField(
                 label: 'Client nature',
                 controller: _clientNature,

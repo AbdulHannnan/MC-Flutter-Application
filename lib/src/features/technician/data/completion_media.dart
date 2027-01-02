@@ -1,6 +1,6 @@
 // lib/src/features/technician/data/completion_media.dart — the before/after MEDIA
-// model used by the "Complete job" flow (remarks + payment + before/after media →
-// PATCH /technician/schedule/:taskId/complete).
+// model used by the "Complete job" flow (client nature + payment + before/after
+// media → PATCH /technician/schedule/:taskId/complete).
 //
 // A before/after group holds BOTH images and videos, side by side in one grid, so
 // this is the single union type for a picked item plus the submit-time entry for an

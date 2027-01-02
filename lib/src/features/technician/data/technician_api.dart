@@ -61,13 +61,13 @@ enum PaymentCollection {
   final String label;
 }
 
-/// The data the technician fills in when completing a scheduled CRM job: free-text
-/// [remarks] and [clientNature], the required [paymentCollection] method, and the
+/// The data the technician fills in when completing a scheduled CRM job:
+/// [clientNature], the required [paymentCollection] method, and the
 /// already-uploaded before/after media ([beforePhotos] / [afterPhotos]). Serialised
 /// as the PATCH body of the "complete" call; the CRM stores it and shows it under
-/// the job on the salesperson's view.
+/// the job on the salesperson's view. (Remarks now come from Sales, not the tech,
+/// so they are no longer collected or sent here.)
 class JobCompletion {
-  final String? remarks;
   final String? clientNature;
   final PaymentCollection paymentCollection;
 
@@ -77,7 +77,6 @@ class JobCompletion {
   final List<CompletionMediaEntry> afterPhotos;
 
   const JobCompletion({
-    this.remarks,
     this.clientNature,
     required this.paymentCollection,
     this.beforePhotos = const [],
@@ -87,7 +86,6 @@ class JobCompletion {
   /// Only the filled fields are sent; the payment method is always present, and the
   /// media arrays only when non-empty.
   Map<String, dynamic> toJson() => {
-        if (remarks != null && remarks!.isNotEmpty) 'remarks': remarks,
         if (clientNature != null && clientNature!.isNotEmpty)
           'clientNature': clientNature,
         'paymentCollection': paymentCollection.code,
@@ -164,7 +162,7 @@ abstract interface class TechnicianApi {
 
   /// Mark a scheduled CRM job done (PATCH /technician/schedule/:taskId/complete):
   /// CRM status → done, calendar → completed. The only write the schedule exposes.
-  /// [completion] carries the remarks / client nature / payment-collection method
+  /// [completion] carries the client nature / payment-collection method
   /// the technician filled in; it's sent as the JSON body and persisted on the CRM
   /// for the salesperson to see. Idempotent on the server; throws [ApiException].
   Future<void> completeScheduledJob(String taskId, JobCompletion completion);
