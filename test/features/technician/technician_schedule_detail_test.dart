@@ -151,7 +151,7 @@ void main() {
     expect(find.text('Mark done'), findsOneWidget);
 
     // The newly-added CRM fields render.
-    expect(find.text('JOB-2026-001'), findsOneWidget);
+    expect(find.text('Job JOB-2026-001'), findsOneWidget);
     expect(find.text('Villa'), findsOneWidget);
     expect(find.text('Residential'), findsOneWidget);
     expect(find.text('Gate code 4455'), findsOneWidget);

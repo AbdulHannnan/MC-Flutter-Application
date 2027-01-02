@@ -59,6 +59,13 @@ class TeamScheduleJob {
   // ── What ──
   final String? serviceType;
 
+  /// AC-specific detail the CRM attaches when the job is an AC service — the
+  /// chosen AC service, the property type it applies to, and the unit count.
+  /// Any may be absent; their presence is what marks a job as "AC" in the UI.
+  final String? acService;
+  final String? acPropertyType;
+  final int? acUnits;
+
   /// Add-on labels on the visit (empty when none).
   final List<String> addons;
 
@@ -125,6 +132,9 @@ class TeamScheduleJob {
     this.customerEmail,
     this.assignedMembers = const [],
     this.serviceType,
+    this.acService,
+    this.acPropertyType,
+    this.acUnits,
     this.addons = const [],
     this.location,
     this.propertyType,
@@ -165,6 +175,11 @@ class TeamScheduleJob {
   /// A service label with a neutral fallback.
   String get serviceLabel =>
       (serviceType != null && serviceType!.isNotEmpty) ? serviceType! : 'Visit';
+
+  /// Whether the job carries AC-specific detail worth its own sub-block (any of
+  /// the AC service / property type / unit count is present).
+  bool get hasAcDetails =>
+      acService != null || acPropertyType != null || acUnits != null;
 
   /// The job's [duration] parsed to whole minutes (default 60 when blank or
   /// unparseable). See [parseDurationMinutes].
@@ -209,6 +224,9 @@ class TeamScheduleJob {
           _str(j['customerEmail'] ?? j['contactEmail'] ?? j['email']),
       assignedMembers: _stringList(j['assignedMembers']),
       serviceType: _str(j['serviceType']),
+      acService: _str(j['acService']),
+      acPropertyType: _str(j['acPropertyType']),
+      acUnits: _int(j['acUnits']),
       addons: _stringList(j['addons']),
       location: _str(j['location'] ?? j['address']),
       propertyType: _str(j['propertyType']),

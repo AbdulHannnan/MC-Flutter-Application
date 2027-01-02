@@ -107,6 +107,33 @@ void main() {
       expect(job.totalPayment, isNull);
       expect(job.advanceReceived, isNull);
       expect(job.durationMinutes, 60); // default
+      expect(job.acService, isNull);
+      expect(job.acPropertyType, isNull);
+      expect(job.acUnits, isNull);
+      expect(job.hasAcDetails, isFalse);
+    });
+
+    test('parses AC-specific fields', () {
+      final job = TeamScheduleJob.fromJson(const {
+        'taskId': 'task_1',
+        'serviceType': 'AC Maintenance',
+        'acService': 'Duct cleaning',
+        'acPropertyType': 'Apartment',
+        'acUnits': 3,
+      });
+      expect(job.acService, 'Duct cleaning');
+      expect(job.acPropertyType, 'Apartment');
+      expect(job.acUnits, 3);
+      expect(job.hasAcDetails, isTrue);
+    });
+
+    test('acUnits accepts a numeric string', () {
+      final job = TeamScheduleJob.fromJson(const {
+        'taskId': 'task_1',
+        'acUnits': '2',
+      });
+      expect(job.acUnits, 2);
+      expect(job.hasAcDetails, isTrue);
     });
   });
 

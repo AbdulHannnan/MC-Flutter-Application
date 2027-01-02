@@ -17,6 +17,7 @@ import '../../../core/widgets/widgets.dart';
 import '../data/team_schedule_job.dart';
 import '../jobs_providers.dart';
 import '../technician_session.dart';
+import '../widgets/schedule_status_chip.dart';
 
 class TechnicianScheduleScreen extends ConsumerWidget {
   const TechnicianScheduleScreen({super.key});
@@ -160,9 +161,12 @@ class _ScheduleCard extends StatelessWidget {
                 child: AppText(job.serviceLabel,
                     variant: AppTextVariant.subheading, maxLines: 1),
               ),
-              if (job.status != null) ...[
+              if (job.status != null || job.scheduleStatus != null) ...[
                 const SizedBox(width: AppSpacing.sm),
-                _StatusChip(status: job.status!),
+                ScheduleStatusChip(
+                  status: job.status,
+                  scheduleStatus: job.scheduleStatus,
+                ),
               ],
             ],
           ),
@@ -197,40 +201,6 @@ class _ScheduleCard extends StatelessWidget {
           context.push(AppRoutes.technicianScheduleJobOf(job.taskId!)),
       borderRadius: AppRadii.lgAll,
       child: card,
-    );
-  }
-}
-
-/// A neutral status badge for the CRM's raw status string (no local lifecycle
-/// vocabulary here). Mirrors the visual style of the queue's JobStatusPill.
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.status});
-
-  final String status;
-
-  /// Humanise a wire token like `in_progress` → `In progress`.
-  String get _label {
-    final words = status.replaceAll('_', ' ').replaceAll('-', ' ').trim();
-    if (words.isEmpty) return status;
-    return words[0].toUpperCase() + words.substring(1).toLowerCase();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
-      decoration: BoxDecoration(
-        color: AppColors.primarySoft,
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-      ),
-      child: Text(
-        _label,
-        style: AppTextStyles.caption.copyWith(
-          color: AppColors.primary,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
     );
   }
 }

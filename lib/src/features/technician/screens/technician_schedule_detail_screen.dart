@@ -26,6 +26,7 @@ import '../data/technician_api.dart';
 import '../data/video_support.dart';
 import '../jobs_providers.dart';
 import '../widgets/completion_media_pickers.dart';
+import '../widgets/schedule_status_chip.dart';
 
 class TechnicianScheduleDetailScreen extends ConsumerStatefulWidget {
   const TechnicianScheduleDetailScreen({super.key, required this.taskId});
@@ -518,6 +519,10 @@ class _PaymentPicker extends StatelessWidget {
   }
 }
 
+/// The job's full CRM detail, laid out block-by-block in grouped cards —
+/// mirroring the salesperson's CRM view: Job # & status · Customer · Service &
+/// add-ons · Schedule & team · Security pass · Payment · Remarks. The
+/// "Complete" action lives in the pinned bar below this list.
 class _JobDetail extends StatelessWidget {
   const _JobDetail({required this.job});
 
@@ -539,133 +544,133 @@ class _JobDetail extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
+        // ── Job # & status ──
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
                 child: AppText(job.serviceLabel, variant: AppTextVariant.h2)),
-            if (job.status != null) ...[
+            if (job.status != null || job.scheduleStatus != null) ...[
               const SizedBox(width: AppSpacing.sm),
-              _StatusChip(status: job.status!),
+              ScheduleStatusChip(
+                status: job.status,
+                scheduleStatus: job.scheduleStatus,
+              ),
             ],
           ],
         ),
+        if (job.jobNo != null) ...[
+          const SizedBox(height: AppSpacing.xs),
+          AppText('Job ${job.jobNo}',
+              variant: AppTextVariant.caption, color: AppTextColor.muted),
+        ],
         const SizedBox(height: AppSpacing.lg),
 
-        if (job.jobNo != null)
-          _Section(title: 'Job no', child: AppText(job.jobNo!)),
-        _Section(
-          title: 'When',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppText(dateLine ?? 'Not scheduled'),
-              if (startTime != null) ...[
-                const SizedBox(height: AppSpacing.xs),
-                _LineRow(label: 'Start time', trailing: startTime),
-              ],
-              _LineRow(label: 'Job duration', trailing: job.duration ?? '—'),
-              if (closeText != null)
-                _LineRow(label: 'Close time', trailing: closeText),
-            ],
-          ),
-        ),
-        _Section(
-          title: 'Where',
-          child: AppText(
-            (job.location?.isNotEmpty ?? false) ? job.location! : 'No location',
-          ),
-        ),
-        _Section(
+        // ── Customer ──
+        _Card(
           title: 'Customer',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppText(job.customerName ?? '—'),
-              if (job.customerPhone != null) ...[
-                const SizedBox(height: AppSpacing.xs),
-                AppText(job.customerPhone!, color: AppTextColor.muted),
-              ],
-              if (job.customerEmail != null) ...[
-                const SizedBox(height: AppSpacing.xs),
-                AppText(job.customerEmail!, color: AppTextColor.muted),
-              ],
+          children: [
+            AppText(job.customerName ?? '—', variant: AppTextVariant.bodyStrong),
+            if (job.customerPhone != null) ...[
+              const SizedBox(height: AppSpacing.xs),
+              AppText(job.customerPhone!, color: AppTextColor.muted),
             ],
-          ),
-        ),
-        _Section(
-          title: 'Service',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppText(job.serviceLabel),
-              if (job.addons.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.xs),
-                for (final a in job.addons)
-                  _LineRow(label: a, trailing: null),
-              ],
+            if (job.customerEmail != null) ...[
+              const SizedBox(height: AppSpacing.xs),
+              AppText(job.customerEmail!, color: AppTextColor.muted),
             ],
-          ),
+          ],
         ),
-        if (job.propertyType != null)
-          _Section(
-            title: 'Property type',
-            child: AppText(job.propertyType!),
-          ),
-        if (job.clientNature != null)
-          _Section(
-            title: 'Client nature',
-            child: AppText(job.clientNature!),
-          ),
-        if (job.hasSecurityPass) _SecurityPassSection(job: job),
-        if (job.additionalServices != null)
-          _Section(
-            title: 'Additional services',
-            child: AppText(job.additionalServices!),
-          ),
-        if (job.notes != null)
-          _Section(title: 'Remarks', child: AppText(job.notes!)),
-        _Section(
-          title: 'Team',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppText(job.teamName ?? 'Unassigned team'),
-              if (members != null) ...[
-                const SizedBox(height: AppSpacing.xs),
-                AppText(members, color: AppTextColor.muted),
-              ],
+
+        // ── Service & add-ons ──
+        _Card(
+          title: 'Service & add-ons',
+          children: [
+            AppText(job.serviceLabel, variant: AppTextVariant.bodyStrong),
+            if (job.hasAcDetails) ...[
+              const SizedBox(height: AppSpacing.sm),
+              if (job.acService != null)
+                _LineRow(label: 'AC service', trailing: job.acService),
+              if (job.acPropertyType != null)
+                _LineRow(label: 'Property type', trailing: job.acPropertyType),
+              if (job.acUnits != null)
+                _LineRow(label: 'Units', trailing: '${job.acUnits}'),
             ],
-          ),
+            if (job.addons.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.md),
+              const AppText('Add-ons',
+                  variant: AppTextVariant.caption, color: AppTextColor.muted),
+              const SizedBox(height: AppSpacing.xs),
+              for (final a in job.addons) _LineRow(label: a),
+            ],
+            if (job.propertyType != null)
+              _LineRow(label: 'Property type', trailing: job.propertyType),
+            if (job.clientNature != null)
+              _LineRow(label: 'Client nature', trailing: job.clientNature),
+            if (job.additionalServices != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              const AppText('Additional services',
+                  variant: AppTextVariant.caption, color: AppTextColor.muted),
+              const SizedBox(height: AppSpacing.xs),
+              AppText(job.additionalServices!),
+            ],
+          ],
         ),
-        if (_hasPayment)
-          _Section(
-            title: 'Payment',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (_total != null)
-                  _LineRow(
-                      label: 'Total',
-                      trailing: _total!.format(),
-                      strong: true),
-                if (job.advanceReceived != null)
-                  _LineRow(
-                      label: 'Advance received',
-                      trailing: job.advanceReceived!.format()),
-                if (job.paymentStatus != null)
-                  _LineRow(label: 'Status', trailing: job.paymentStatus),
-                if (job.paymentMethod != null)
-                  _LineRow(label: 'Method', trailing: job.paymentMethod),
-              ],
+
+        // ── Schedule & team ──
+        _Card(
+          title: 'Schedule & team',
+          children: [
+            AppText(dateLine ?? 'Not scheduled',
+                variant: AppTextVariant.bodyStrong),
+            const SizedBox(height: AppSpacing.xs),
+            if (startTime != null)
+              _LineRow(label: 'Start time', trailing: startTime),
+            _LineRow(label: 'Job duration', trailing: job.duration ?? '—'),
+            if (closeText != null)
+              _LineRow(label: 'Close time', trailing: closeText),
+            const SizedBox(height: AppSpacing.md),
+            const AppText('Location',
+                variant: AppTextVariant.caption, color: AppTextColor.muted),
+            const SizedBox(height: AppSpacing.xs),
+            AppText(
+              (job.location?.isNotEmpty ?? false)
+                  ? job.location!
+                  : 'No location',
             ),
-          ),
-        if (job.invoiceItems.isNotEmpty)
-          _Section(
-            title: 'Invoice items',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+            const SizedBox(height: AppSpacing.md),
+            const AppText('Team',
+                variant: AppTextVariant.caption, color: AppTextColor.muted),
+            const SizedBox(height: AppSpacing.xs),
+            AppText(job.teamName ?? 'Unassigned team'),
+            if (members != null) ...[
+              const SizedBox(height: AppSpacing.xs),
+              AppText(members, color: AppTextColor.muted),
+            ],
+          ],
+        ),
+
+        // ── Security pass ──
+        if (job.hasSecurityPass) _SecurityPassSection(job: job),
+
+        // ── Payment ──
+        if (_hasPayment)
+          _Card(
+            title: 'Payment',
+            children: [
+              if (_total != null)
+                _LineRow(
+                    label: 'Total', trailing: _total!.format(), strong: true),
+              if (job.advanceReceived != null)
+                _LineRow(
+                    label: 'Advance received',
+                    trailing: job.advanceReceived!.format()),
+              if (job.paymentStatus != null)
+                _LineRow(label: 'Status', trailing: job.paymentStatus),
+              if (job.paymentMethod != null)
+                _LineRow(label: 'Method', trailing: job.paymentMethod),
+              if (job.invoiceItems.isNotEmpty) ...[
+                const Divider(height: AppSpacing.lg),
                 for (final item in job.invoiceItems)
                   _LineRow(
                     label: item.quantity != null && item.quantity! > 1
@@ -674,19 +679,25 @@ class _JobDetail extends StatelessWidget {
                     trailing: item.amount?.format(),
                   ),
               ],
-            ),
-          ),
-        _Section(
-          title: 'Status',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            ],
+          )
+        else if (job.invoiceItems.isNotEmpty)
+          _Card(
+            title: 'Invoice items',
             children: [
-              _LineRow(label: 'Job', trailing: job.status ?? '—'),
-              if (job.scheduleStatus != null)
-                _LineRow(label: 'Schedule', trailing: job.scheduleStatus),
+              for (final item in job.invoiceItems)
+                _LineRow(
+                  label: item.quantity != null && item.quantity! > 1
+                      ? '${item.label} ×${item.quantity}'
+                      : item.label,
+                  trailing: item.amount?.format(),
+                ),
             ],
           ),
-        ),
+
+        // ── Remarks ──
+        if (job.notes != null)
+          _Card(title: 'Remarks', children: [AppText(job.notes!)]),
       ],
     );
   }
@@ -725,38 +736,6 @@ class _NotFound extends StatelessWidget {
   }
 }
 
-/// A neutral status badge for the CRM's raw status string.
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.status});
-
-  final String status;
-
-  String get _label {
-    final words = status.replaceAll('_', ' ').replaceAll('-', ' ').trim();
-    if (words.isEmpty) return status;
-    return words[0].toUpperCase() + words.substring(1).toLowerCase();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
-      decoration: BoxDecoration(
-        color: AppColors.primarySoft,
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-      ),
-      child: Text(
-        _label,
-        style: AppTextStyles.caption.copyWith(
-          color: AppColors.primary,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-}
-
 /// The job's security/access pass. Always shows the CRM flag text (e.g. "Yes");
 /// when the job has a pass it also fetches [securityPassProvider] for this task
 /// and shows the uploaded image (tap → full view) and a "View PDF" button.
@@ -769,27 +748,24 @@ class _SecurityPassSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final taskId = job.taskId;
-    return _Section(
+    return _Card(
       title: 'Security pass',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (job.securityPass != null) AppText(job.securityPass!),
-          // Without a taskId we can't fetch the document; the flag above stands.
-          if (taskId != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            ref.watch(securityPassProvider(taskId)).when(
-                  skipLoadingOnReload: true,
-                  loading: () => const _PassLoading(),
-                  error: (_, _) => const AppText(
-                    "Couldn't load the security pass.",
-                    color: AppTextColor.muted,
-                  ),
-                  data: (pass) => _PassMedia(pass: pass),
+      children: [
+        if (job.securityPass != null) AppText(job.securityPass!),
+        // Without a taskId we can't fetch the document; the flag above stands.
+        if (taskId != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          ref.watch(securityPassProvider(taskId)).when(
+                skipLoadingOnReload: true,
+                loading: () => const _PassLoading(),
+                error: (_, _) => const AppText(
+                  "Couldn't load the security pass.",
+                  color: AppTextColor.muted,
                 ),
-          ],
+                data: (pass) => _PassMedia(pass: pass),
+              ),
         ],
-      ),
+      ],
     );
   }
 }
@@ -952,24 +928,27 @@ class _PassImageFullView extends StatelessWidget {
   }
 }
 
-class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.child});
+/// One grouped block of the job detail, rendered as a titled card — mirroring
+/// the CRM's grouped sections.
+class _Card extends StatelessWidget {
+  const _Card({required this.title, required this.children});
 
   final String title;
-  final Widget child;
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AppText(title.toUpperCase(),
-              variant: AppTextVariant.caption, color: AppTextColor.muted),
-          const SizedBox(height: AppSpacing.xs),
-          child,
-        ],
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AppText(title, variant: AppTextVariant.subheading),
+            const SizedBox(height: AppSpacing.sm),
+            ...children,
+          ],
+        ),
       ),
     );
   }

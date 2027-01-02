@@ -39,6 +39,8 @@ abstract final class AppColors {
   static const danger = Color(0xFFDC2626);
   static const dangerSoft = Color(0xFFFEF2F2);
   static const dangerPressed = Color(0xE5DC2626);
+  static const info = Color(0xFF2563EB);
+  static const infoSoft = Color(0xFFEFF6FF);
 
   // Alpha overlays used for media controls and decorative splash elements.
   static const black50 = Color(0x80000000);
